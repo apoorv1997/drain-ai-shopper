@@ -5,6 +5,8 @@ Outputs:
   figures/revenue_utility.pdf   seller revenue and buyer utility, honest vs bait, T = 200
   figures/top_bid_over_time.pdf how often each buyer bids 1.0, round by round, against bait
   figures/bait_sweep.pdf        bait revenue as the free phase gets shorter or longer
+  figures/slides/               the same figures with larger text, for slides
+  report/table_*.tex            table bodies for the report
 Experiments that have not been run yet are skipped.
 """
 import json
@@ -145,12 +147,49 @@ def write_summary(groups, sweep):
     (RESULTS / "summary.md").write_text("\n".join(lines))
 
 
-def figure_revenue_utility(groups, rounds=200):
+def tex(pair):
+    return f"${pair[0]:.3f} \\pm {pair[1]:.3f}$"
+
+
+def latex_rows(groups, rows, show_rounds=False):
+    """One LaTeX table line per (buyer, rounds) that has both sellers: revenue, utility, top-bid share."""
+    lines = []
+    for buyer, rounds in rows:
+        if (HONEST, buyer, rounds) not in groups or (BAIT, buyer, rounds) not in groups:
+            continue
+        honest = summarise(groups[(HONEST, buyer, rounds)])
+        bait = summarise(groups[(BAIT, buyer, rounds)])
+        label = f"{NAMES[buyer]} & {rounds}" if show_rounds else NAMES[buyer]
+        lines.append(f"{label} & {tex(honest['revenue'])} & {tex(bait['revenue'])} & {tex(honest['utility'])} "
+                     f"& {tex(bait['utility'])} & {bait['top_bid_after_bait']:.2f} \\\\")
+    return "\n".join(lines) + "\n"
+
+
+def write_latex_tables(groups, sweep):
+    """Table bodies for the report, so its numbers always come from the result files."""
+    report = ROOT / "report"
+    report.mkdir(exist_ok=True)
+    main_rows = [(b, 200) for b in ["follow_the_leader", "mwu_fast", "mwu", "swap_regret", "myopic",
+                                    "bid_your_value", "llm_qwen2.5-7b_totals", "llm_qwen2.5-7b_log",
+                                    "llm_qwen2.5-14b_totals"]]
+    (report / "table_main.tex").write_text(latex_rows(groups, main_rows))
+    llm_rows = [("llm_qwen2.5-7b_totals", 200), ("llm_qwen2.5-7b_log", 200), ("llm_qwen2.5-14b_totals", 200),
+                ("llm_qwen2.5-14b_totals", 100), ("llm_qwen2.5-14b_log", 100), ("follow_the_leader", 100),
+                ("bid_your_value", 100)]
+    (report / "table_llm.tex").write_text(latex_rows(groups, llm_rows, show_rounds=True))
+    lines = []
+    for i, share in enumerate(sweep["shares"]):
+        cells = [tex(sweep["revenue"][b][i]) if sweep["revenue"][b][i] else "--" for b in sweep["buyers"]]
+        lines.append(f"{share:.2f} & " + " & ".join(cells) + " \\\\")
+    (report / "table_sweep.tex").write_text("\n".join(lines) + "\n")
+
+
+def figure_revenue_utility(groups, out, rounds=200):
     buyers = [b for b in ["follow_the_leader", "mwu_fast", "llm_qwen2.5-14b_totals", "llm_qwen2.5-7b_totals",
                           "llm_qwen2.5-7b_log", "bid_your_value", "swap_regret", "myopic"]
               if (HONEST, b, rounds) in groups and (BAIT, b, rounds) in groups]
     rows = np.arange(len(buyers))
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 0.42 * len(buyers) + 1.2), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(7.2 * out["scale"], (0.42 * len(buyers) + 1.2) * out["scale"]), sharey=True)
     for ax, metric, title in [(axes[0], "revenue", "Seller revenue per round"),
                               (axes[1], "utility", "Buyer utility per round")]:
         for offset, seller, color, label in [(-0.19, HONEST, HONEST_COLOR, "Honest price 0.5"),
@@ -165,17 +204,18 @@ def figure_revenue_utility(groups, rounds=200):
     axes[0].axvline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
     axes[0].set_yticks(rows, [NAMES[b] for b in buyers])
     axes[0].invert_yaxis()
-    axes[0].text(MYERSON + 0.005, -0.55, "best honest 1/4", fontsize=8, color=TEXT, va="bottom")
+    # the last row is the myopic buyer, whose bait revenue is 0, so its bait slot is free for the label
+    axes[0].text(MYERSON + 0.008, len(buyers) - 1 + 0.19, "best honest 1/4", fontsize=8, color=TEXT, va="center")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False, fontsize=8)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    save(fig, "revenue_utility")
+    save(fig, "revenue_utility", out)
 
 
-def figure_top_bid_over_time(groups, rounds=200, window=20):
+def figure_top_bid_over_time(groups, out, rounds=200, window=20):
     buyers = [b for b in ["follow_the_leader", "mwu_fast", "llm_qwen2.5-14b_totals", "bid_your_value"]
               if (BAIT, b, rounds) in groups]
-    fig, ax = plt.subplots(figsize=(7.2, 3.2))
+    fig, ax = plt.subplots(figsize=(7.2 * out["scale"], 3.2 * out["scale"] * out["height"]))
     start = charge_start(BAIT, rounds)
     ax.axvspan(0, start, color="#f2f2f2", zorder=0)
     ax.text(start / 2, 1.04, "top bid is free", ha="center", fontsize=8, color=MUTED)
@@ -195,7 +235,7 @@ def figure_top_bid_over_time(groups, rounds=200, window=20):
     ax.set_ylabel(f"Share of rounds bidding 1.0\n({window}-round average over seeds)")
     fig.tight_layout()
     fig.subplots_adjust(right=0.8)
-    save(fig, "top_bid_over_time")
+    save(fig, "top_bid_over_time", out)
 
 
 def bait_sweep(groups, rounds=200, seeds=range(5)):
@@ -218,8 +258,8 @@ def bait_sweep(groups, rounds=200, seeds=range(5)):
     return {"shares": shares, "buyers": [c.name for c in classic] + [llm], "revenue": revenue}
 
 
-def figure_bait_sweep(sweep):
-    fig, ax = plt.subplots(figsize=(7.2, 3.2))
+def figure_bait_sweep(sweep, out):
+    fig, ax = plt.subplots(figsize=(7.2 * out["scale"], 3.2 * out["scale"] * out["height"]))
     shares = np.array(sweep["shares"])
     for buyer in sweep["buyers"]:
         points = [(s, p) for s, p in zip(shares, sweep["revenue"][buyer]) if p is not None]
@@ -244,13 +284,13 @@ def figure_bait_sweep(sweep):
     ax.set_ylabel("Seller revenue per round")
     fig.tight_layout()
     fig.subplots_adjust(right=0.82)
-    save(fig, "bait_sweep")
+    save(fig, "bait_sweep", out)
 
 
-def save(fig, name):
-    FIGURES.mkdir(exist_ok=True)
-    fig.savefig(FIGURES / f"{name}.pdf")
-    fig.savefig(FIGURES / f"{name}.png", dpi=200)
+def save(fig, name, out):
+    out["folder"].mkdir(parents=True, exist_ok=True)
+    fig.savefig(out["folder"] / f"{name}.pdf")
+    fig.savefig(out["folder"] / f"{name}.png", dpi=300)
     plt.close(fig)
 
 
@@ -258,9 +298,13 @@ def main():
     groups = load_runs()
     sweep = bait_sweep(groups)
     write_summary(groups, sweep)
-    figure_revenue_utility(groups)
-    figure_top_bid_over_time(groups)
-    figure_bait_sweep(sweep)
+    write_latex_tables(groups, sweep)
+    # report figures, and slide copies drawn on a smaller canvas so the same text reads larger
+    for out in [{"folder": FIGURES, "scale": 1.0, "height": 1.0},
+                {"folder": FIGURES / "slides", "scale": 0.72, "height": 1.15}]:
+        figure_revenue_utility(groups, out)
+        figure_top_bid_over_time(groups, out)
+        figure_bait_sweep(sweep, out)
     print(f"Wrote {RESULTS / 'summary.md'} and figures in {FIGURES}")
 
 
