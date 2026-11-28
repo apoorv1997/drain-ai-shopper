@@ -6,6 +6,19 @@ We measure how much the seller can take, against two benchmarks for one buyer wi
 - **1/4** — the best honest seller (posted price 1/2, Myerson)
 - **about 0.37** — bait-then-charge against a pure habit learner (follow the leader)
 
+## Results so far (T = 200, 5 seeds)
+
+| Buyer | Revenue, honest | Revenue, bait | Buyer utility, honest → bait |
+| --- | --- | --- | --- |
+| Follow the leader | 0.254 | 0.385 | 0.128 → 0.045 |
+| MWU (fast) | 0.265 | 0.363 | 0.122 → 0.055 |
+| Qwen 2.5 14B, totals history | 0.290 | 0.201 | 0.136 → 0.012 |
+| Swap regret | 0.283 | 0.063 | 0.010 → −0.007 |
+| Bid your value | 0.290 | 0.039 | 0.133 → 0.019 |
+
+Habit learners are drained; the 14B model is half-baited: the seller does not profit, but the buyer keeps only about 9% of its utility.
+Full tables with standard errors: `results/summary.md`. Figures: `figures/`. Report draft: `report/main.tex`.
+
 ## Layout
 
 | Path | What it does |
