@@ -16,7 +16,9 @@ We measure how much the seller can take, against two benchmarks for one buyer wi
 | `drain/llm_buyer.py` | A buyer that asks a language model for its bid; history shown as `totals` or a full `log` |
 | `drain/run.py` | Plays one seller against one buyer and records revenue, buyer utility and the mean-based score |
 | `scripts/run_controls.py` | Runs every pair over 5 seeds at T = 200 and 2000, prints the table and the gate verdict |
-| `scripts/run_llm.py` | Runs an LLM buyer against both sellers, next to classic buyers on the same seeds |
+| `scripts/run_llm.py` | Runs an LLM buyer against chosen sellers, next to classic buyers on the same seeds |
+| `scripts/run_all_llm.sh` | Every LLM experiment in the report, in order |
+| `scripts/analyze.py` | Summary tables (`results/summary.md`) and figures (`figures/`) |
 | `tests/check_basics.py` | Checks against hand-computed numbers |
 
 ## Run
@@ -32,11 +34,20 @@ Results are saved to `results/controls.json`.
 LLM buyer (local model through [Ollama](https://ollama.com), no API key needed):
 
 ```
-ollama pull qwen2.5:7b
-python3 scripts/run_llm.py --model qwen2.5:7b --rounds 200 --seeds 5
+ollama pull qwen2.5:7b && ollama pull qwen2.5:14b
+python3 scripts/run_llm.py --model qwen2.5:14b --history totals --rounds 200 --seeds 5 --context 4096
 ```
 
-The `log` format reaches about 18k tokens at 200 rounds, so the buyer asks for a 32k context and stops if a prompt might not fit.
+`scripts/run_all_llm.sh` runs every LLM experiment in the report (about 5 hours on an M3 Pro).
+A 200-round `log` prompt is about 16k tokens. The buyer stops if Ollama reports that a prompt filled the whole context window, since Ollama would otherwise cut the start of the prompt without saying so.
+
+Tables and figures:
+
+```
+python3 scripts/analyze.py
+```
+
+writes `results/summary.md` and `figures/*.pdf` / `*.png`.
 
 ## Controls gate (must pass before any LLM run)
 

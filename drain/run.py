@@ -11,12 +11,14 @@ def play(seller, buyer_class, num_rounds, seed):
 
     revenue = np.zeros(num_rounds)
     buyer_utility = np.zeros(num_rounds)
+    bids = []
     followed_leader = 0
 
     for t in range(num_rounds):
         value = rng.random()
         menu = seller.menu(t, num_rounds)
         bid = buyer.choose_bid(value, menu if buyer.sees_rules else None)
+        bids.append(int(bid))
 
         utility_of_each_bid = menu.buyer_utility(value)
         revenue[t] = menu.revenue(bid)
@@ -38,6 +40,7 @@ def play(seller, buyer_class, num_rounds, seed):
         "buyer_utility_per_round": float(buyer_utility.mean()),
         "mean_based_score": followed_leader / num_rounds,
         "revenue_by_round": revenue.tolist(),
+        "bids": bids,
     }
     if hasattr(buyer, "report"):  # extra details, e.g. from the LLM buyer
         result.update(buyer.report())

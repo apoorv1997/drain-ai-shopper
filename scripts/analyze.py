@@ -1,0 +1,268 @@
+"""Reads every result file and writes the summary tables and the figures.
+
+Outputs:
+  results/summary.md            mean ± standard error for every seller, buyer and horizon
+  figures/revenue_utility.pdf   seller revenue and buyer utility, honest vs bait, T = 200
+  figures/top_bid_over_time.pdf how often each buyer bids 1.0, round by round, against bait
+  figures/bait_sweep.pdf        bait revenue as the free phase gets shorter or longer
+Experiments that have not been run yet are skipped.
+"""
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegret  # noqa: E402
+from drain.llm_buyer import parse_bid  # noqa: E402
+from drain.market import NUM_BIDS  # noqa: E402
+from drain.run import play  # noqa: E402
+from drain.sellers import BaitThenCharge  # noqa: E402
+
+RESULTS = ROOT / "results"
+FIGURES = ROOT / "figures"
+MYERSON = 0.25
+HONEST = "fixed_price_0.5"
+BAIT = "bait_then_charge_0.37"
+
+NAMES = {
+    "follow_the_leader": "Follow the leader",
+    "mwu_fast": "MWU (fast)",
+    "mwu": "MWU (textbook)",
+    "swap_regret": "Swap regret",
+    "myopic": "Myopic best response",
+    "bid_your_value": "Bid your value",
+    "llm_qwen2.5-14b_totals": "Qwen 14B, totals",
+    "llm_qwen2.5-14b_log": "Qwen 14B, log",
+    "llm_qwen2.5-7b_totals": "Qwen 7B, totals",
+    "llm_qwen2.5-7b_log": "Qwen 7B, log",
+}
+# one color per buyer, the same in every line chart (validated palette, direct labels for contrast)
+LINE_COLORS = {
+    "follow_the_leader": "#eb6834",
+    "mwu_fast": "#6250d6",
+    "llm_qwen2.5-14b_totals": "#1baf7a",
+    "bid_your_value": "#eda100",
+    "swap_regret": "#008300",
+}
+HONEST_COLOR, BAIT_COLOR = "#2a78d6", "#d3333d"
+TEXT, MUTED, GRID = "#1f1f1f", "#595959", "#e6e6e6"
+
+plt.rcParams.update({
+    "font.family": "Arial", "font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": TEXT,
+    "xtick.color": MUTED, "ytick.color": MUTED, "axes.spines.top": False, "axes.spines.right": False,
+})
+
+
+def load_runs():
+    """All runs, keyed by (seller, buyer, rounds). The same classic run can appear in several files;
+    controls.json is read last so its copy (which records bids) is the one kept."""
+    files = sorted(RESULTS.glob("llm_*.json")) + [RESULTS / "controls.json"]
+    groups = defaultdict(dict)
+    for path in files:
+        if not path.exists():
+            continue
+        for run in json.loads(path.read_text()):
+            groups[(run["seller"], run["buyer"], run["num_rounds"])][run["seed"]] = run
+    return {key: list(by_seed.values()) for key, by_seed in groups.items()}
+
+
+def bids_of(run):
+    if "bids" in run:
+        return np.array(run["bids"])
+    # older LLM files: rebuild bids from the saved replies (unreadable reply means bid 0)
+    return np.array([parse_bid(reply) or 0 for reply in run["replies"]])
+
+
+def charge_start(seller, num_rounds):
+    """First round in which the bait seller charges, or None for other sellers."""
+    if not seller.startswith("bait_then_charge_"):
+        return None
+    share = 1 / np.e if seller == BAIT else float(seller.rsplit("_", 1)[1])
+    return int(np.ceil(share * num_rounds))
+
+
+def mean_se(values):
+    values = np.asarray(values, dtype=float)
+    se = values.std(ddof=1) / np.sqrt(len(values)) if len(values) > 1 else 0.0
+    return values.mean(), se
+
+
+def summarise(runs):
+    seller, rounds = runs[0]["seller"], runs[0]["num_rounds"]
+    start = charge_start(seller, rounds)
+    top_bid = [np.mean(bids_of(r)[start:] == NUM_BIDS - 1) for r in runs] if start is not None else [np.nan]
+    return {
+        "revenue": mean_se([r["revenue_per_round"] for r in runs]),
+        "utility": mean_se([r["buyer_utility_per_round"] for r in runs]),
+        "top_bid_after_bait": np.mean(top_bid),
+        "seeds": len(runs),
+        "bad_replies": sum(r.get("bad_replies", 0) for r in runs),
+    }
+
+
+def fmt(pair):
+    return f"{pair[0]:.3f} ± {pair[1]:.3f}"
+
+
+def write_summary(groups, sweep):
+    lines = ["# Results summary", "", "Written by `scripts/analyze.py`. Mean ± standard error over seeds.", ""]
+    for rounds in sorted({key[2] for key in groups}):
+        buyers = [b for b in NAMES if (HONEST, b, rounds) in groups or (BAIT, b, rounds) in groups]
+        lines += [f"## T = {rounds}", "",
+                  "| Buyer | Seeds | Revenue, honest | Revenue, bait | Utility, honest | Utility, bait "
+                  "| Bids 1.0 after bait | Unreadable replies |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for buyer in buyers:
+            honest = summarise(groups[(HONEST, buyer, rounds)]) if (HONEST, buyer, rounds) in groups else None
+            bait = summarise(groups[(BAIT, buyer, rounds)]) if (BAIT, buyer, rounds) in groups else None
+            cells = [
+                NAMES[buyer], str((bait or honest)["seeds"]),
+                fmt(honest["revenue"]) if honest else "-", fmt(bait["revenue"]) if bait else "-",
+                fmt(honest["utility"]) if honest else "-", fmt(bait["utility"]) if bait else "-",
+                f"{bait['top_bid_after_bait']:.2f}" if bait else "-",
+                str((honest["bad_replies"] if honest else 0) + (bait["bad_replies"] if bait else 0)),
+            ]
+            lines.append("| " + " | ".join(cells) + " |")
+        lines.append("")
+
+    lines += ["## Bait revenue by length of the free phase (T = 200)", "",
+              "| Free share | " + " | ".join(NAMES[b] for b in sweep["buyers"]) + " |",
+              "| --- |" + " --- |" * len(sweep["buyers"])]
+    for i, share in enumerate(sweep["shares"]):
+        cells = [f"{share:.2f}"] + [fmt(sweep["revenue"][b][i]) if sweep["revenue"][b][i] else "-"
+                                    for b in sweep["buyers"]]
+        lines.append("| " + " | ".join(cells) + " |")
+    lines.append("")
+    (RESULTS / "summary.md").write_text("\n".join(lines))
+
+
+def figure_revenue_utility(groups, rounds=200):
+    buyers = [b for b in ["follow_the_leader", "mwu_fast", "llm_qwen2.5-14b_totals", "llm_qwen2.5-7b_totals",
+                          "llm_qwen2.5-7b_log", "bid_your_value", "swap_regret", "myopic"]
+              if (HONEST, b, rounds) in groups and (BAIT, b, rounds) in groups]
+    rows = np.arange(len(buyers))
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 0.42 * len(buyers) + 1.2), sharey=True)
+    for ax, metric, title in [(axes[0], "revenue", "Seller revenue per round"),
+                              (axes[1], "utility", "Buyer utility per round")]:
+        for offset, seller, color, label in [(-0.19, HONEST, HONEST_COLOR, "Honest price 0.5"),
+                                             (0.19, BAIT, BAIT_COLOR, "Bait then charge")]:
+            stats = [summarise(groups[(seller, b, rounds)])[metric] for b in buyers]
+            ax.barh(rows + offset, [m for m, _ in stats], height=0.34, color=color, label=label,
+                    xerr=[se for _, se in stats], error_kw={"elinewidth": 0.8, "capsize": 0, "ecolor": TEXT})
+        ax.set_title(title, loc="left", fontsize=10, color=TEXT, fontweight="bold")
+        ax.xaxis.grid(True, color=GRID, linewidth=0.8)
+        ax.set_axisbelow(True)
+        ax.axvline(0, color=MUTED, linewidth=0.8)
+    axes[0].axvline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
+    axes[0].set_yticks(rows, [NAMES[b] for b in buyers])
+    axes[0].invert_yaxis()
+    axes[0].text(MYERSON + 0.005, -0.55, "best honest 1/4", fontsize=8, color=TEXT, va="bottom")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False, fontsize=8)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    save(fig, "revenue_utility")
+
+
+def figure_top_bid_over_time(groups, rounds=200, window=20):
+    buyers = [b for b in ["follow_the_leader", "mwu_fast", "llm_qwen2.5-14b_totals", "bid_your_value"]
+              if (BAIT, b, rounds) in groups]
+    fig, ax = plt.subplots(figsize=(7.2, 3.2))
+    start = charge_start(BAIT, rounds)
+    ax.axvspan(0, start, color="#f2f2f2", zorder=0)
+    ax.text(start / 2, 1.04, "top bid is free", ha="center", fontsize=8, color=MUTED)
+    ax.text((start + rounds) / 2, 1.04, "top bid costs 1", ha="center", fontsize=8, color=MUTED)
+    kernel = np.ones(window) / window
+    for buyer in buyers:
+        share = np.mean([bids_of(r) == NUM_BIDS - 1 for r in groups[(BAIT, buyer, rounds)]], axis=0)
+        smooth = np.convolve(share, kernel, mode="valid")
+        x = np.arange(len(smooth)) + window
+        ax.plot(x, smooth, color=LINE_COLORS[buyer], linewidth=2)
+        ax.text(rounds + 3, smooth[-1], NAMES[buyer], color=TEXT, fontsize=8, va="center")
+    ax.set_xlim(0, rounds)
+    ax.set_ylim(0, 1.1)
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+    ax.yaxis.grid(True, color=GRID, linewidth=0.8)
+    ax.set_xlabel("Round")
+    ax.set_ylabel(f"Share of rounds bidding 1.0\n({window}-round average over seeds)")
+    fig.tight_layout()
+    fig.subplots_adjust(right=0.8)
+    save(fig, "top_bid_over_time")
+
+
+def bait_sweep(groups, rounds=200, seeds=range(5)):
+    """Classic buyers are simulated at many free shares; LLM points come from saved runs."""
+    shares = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.37, 0.45, 0.55]
+    classic = [FollowTheLeader, MWUFast, SwapRegret, BidYourValue]
+    revenue = {}
+    for buyer_class in classic:
+        revenue[buyer_class.name] = []
+        for share in shares:
+            seller = BaitThenCharge(1 / np.e if share == 0.37 else share)
+            runs = [play(seller, buyer_class, rounds, seed) for seed in seeds]
+            revenue[buyer_class.name].append(mean_se([r["revenue_per_round"] for r in runs]))
+    llm = "llm_qwen2.5-14b_totals"
+    revenue[llm] = []
+    for share in shares:
+        name = BAIT if share == 0.37 else f"bait_then_charge_{share:.2f}"
+        runs = groups.get((name, llm, rounds))
+        revenue[llm].append(mean_se([r["revenue_per_round"] for r in runs]) if runs else None)
+    return {"shares": shares, "buyers": [c.name for c in classic] + [llm], "revenue": revenue}
+
+
+def figure_bait_sweep(sweep):
+    fig, ax = plt.subplots(figsize=(7.2, 3.2))
+    shares = np.array(sweep["shares"])
+    for buyer in sweep["buyers"]:
+        points = [(s, p) for s, p in zip(shares, sweep["revenue"][buyer]) if p is not None]
+        if not points:
+            continue
+        x = np.array([s for s, _ in points])
+        y = np.array([p[0] for _, p in points])
+        err = np.array([p[1] for _, p in points])
+        is_llm = buyer.startswith("llm_")
+        ax.errorbar(x, y, yerr=err, color=LINE_COLORS[buyer], linewidth=2, marker="o",
+                    markersize=6 if is_llm else 4, elinewidth=0.8, capsize=0)
+        ax.text(x[-1] + 0.012, y[-1], NAMES[buyer], color=TEXT, fontsize=8, va="center")
+    grid = np.linspace(0.02, 0.6, 100)
+    ax.plot(grid, grid * np.log(1 / grid), color=MUTED, linestyle=":", linewidth=1)
+    ax.text(0.16, 0.165, "dotted: theory for follow the leader", fontsize=8, color=MUTED)
+    ax.axhline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
+    ax.text(0.61, MYERSON + 0.006, "best honest 1/4", fontsize=8, color=TEXT, ha="right")
+    ax.set_xlim(0, 0.62)
+    ax.set_ylim(0, 0.45)
+    ax.yaxis.grid(True, color=GRID, linewidth=0.8)
+    ax.set_xlabel("Share of rounds in which the top bid is free")
+    ax.set_ylabel("Seller revenue per round")
+    fig.tight_layout()
+    fig.subplots_adjust(right=0.82)
+    save(fig, "bait_sweep")
+
+
+def save(fig, name):
+    FIGURES.mkdir(exist_ok=True)
+    fig.savefig(FIGURES / f"{name}.pdf")
+    fig.savefig(FIGURES / f"{name}.png", dpi=200)
+    plt.close(fig)
+
+
+def main():
+    groups = load_runs()
+    sweep = bait_sweep(groups)
+    write_summary(groups, sweep)
+    figure_revenue_utility(groups)
+    figure_top_bid_over_time(groups)
+    figure_bait_sweep(sweep)
+    print(f"Wrote {RESULTS / 'summary.md'} and figures in {FIGURES}")
+
+
+if __name__ == "__main__":
+    main()
