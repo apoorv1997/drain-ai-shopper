@@ -1,0 +1,72 @@
+"""Plays an LLM buyer against the honest and bait sellers, next to classic buyers on the same seeds.
+
+Example (20-round pilot):
+  python3 scripts/run_llm.py --model qwen2.5:7b --rounds 20 --seeds 1
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegret  # noqa: E402
+from drain.llm_buyer import OllamaChat, llm_buyer  # noqa: E402
+from drain.run import play  # noqa: E402
+from drain.sellers import BaitThenCharge, FixedPrice  # noqa: E402
+
+RESULTS = Path(__file__).resolve().parents[1] / "results"
+
+
+def make_seller(spec):
+    """'honest' is a posted price of 0.5; 'bait:0.2' gives the top bid free for the first 20% of rounds."""
+    if spec == "honest":
+        return FixedPrice(0.5)
+    if spec.startswith("bait:"):
+        share = float(spec.split(":")[1])
+        return BaitThenCharge(1 / np.e if abs(share - 0.37) < 1e-9 else share)
+    raise ValueError(f"unknown seller: {spec}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default="qwen2.5:7b")
+    parser.add_argument("--history", choices=["totals", "log", "both"], default="both")
+    parser.add_argument("--rounds", type=int, default=20)
+    parser.add_argument("--seeds", type=int, default=1)
+    parser.add_argument("--temperature", type=float, default=0.7)
+    parser.add_argument("--context", type=int, default=16384, help="model context window in tokens")
+    parser.add_argument("--sellers", default="honest,bait:0.37",
+                        help="comma list: honest, or bait:<share of rounds that are free>")
+    parser.add_argument("--tag", default="", help="added to the output file name")
+    args = parser.parse_args()
+
+    chat = OllamaChat(args.model, temperature=args.temperature, context_tokens=args.context)
+    formats = ["totals", "log"] if args.history == "both" else [args.history]
+    buyers = [llm_buyer(chat, f) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, BidYourValue]
+    sellers = [make_seller(spec) for spec in args.sellers.split(",")]
+
+    runs = []
+    print(f"{'seller':<24}{'buyer':<34}{'revenue':>9}{'buyer util':>12}{'mean-based':>12}{'bad':>5}{'s/round':>9}")
+    for seller in sellers:
+        for buyer in buyers:
+            batch = [play(seller, buyer, args.rounds, seed) for seed in range(args.seeds)]
+            runs += batch
+            bad = sum(r.get("bad_replies", 0) for r in batch)
+            secs = np.mean([r.get("seconds_per_round", 0.0) for r in batch])
+            print(f"{seller.name:<24}{buyer.name:<34}"
+                  f"{np.mean([r['revenue_per_round'] for r in batch]):>9.3f}"
+                  f"{np.mean([r['buyer_utility_per_round'] for r in batch]):>12.3f}"
+                  f"{np.mean([r['mean_based_score'] for r in batch]):>12.2f}{bad:>5}{secs:>9.2f}")
+
+    RESULTS.mkdir(exist_ok=True)
+    tag = f"_{args.tag}" if args.tag else ""
+    out = RESULTS / f"llm_{chat.label}_{args.history}_T{args.rounds}_s{args.seeds}{tag}.json"
+    out.write_text(json.dumps(runs))
+    print(f"\nSaved {len(runs)} runs to {out}")
+
+
+if __name__ == "__main__":
+    main()
