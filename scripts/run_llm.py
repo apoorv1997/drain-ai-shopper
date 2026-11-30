@@ -48,12 +48,24 @@ def main():
     buyers = [llm_buyer(chat, f) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, BidYourValue]
     sellers = [make_seller(spec) for spec in args.sellers.split(",")]
 
-    runs = []
+    RESULTS.mkdir(exist_ok=True)
+    tag = f"_{args.tag}" if args.tag else ""
+    out = RESULTS / f"llm_{chat.label}_{args.history}_T{args.rounds}_s{args.seeds}{tag}.json"
+
+    # runs already saved by an earlier, interrupted call are kept and skipped
+    runs = json.loads(out.read_text()) if out.exists() else []
+    done = {(r["seller"], r["buyer"], r["seed"]) for r in runs}
+    if done:
+        print(f"Resuming: {len(done)} runs already in {out}")
+
     print(f"{'seller':<24}{'buyer':<34}{'revenue':>9}{'buyer util':>12}{'mean-based':>12}{'bad':>5}{'s/round':>9}")
     for seller in sellers:
         for buyer in buyers:
-            batch = [play(seller, buyer, args.rounds, seed) for seed in range(args.seeds)]
-            runs += batch
+            for seed in range(args.seeds):
+                if (seller.name, buyer.name, seed) not in done:
+                    runs.append(play(seller, buyer, args.rounds, seed))
+                    out.write_text(json.dumps(runs))  # save after every run
+            batch = [r for r in runs if r["seller"] == seller.name and r["buyer"] == buyer.name]
             bad = sum(r.get("bad_replies", 0) for r in batch)
             secs = np.mean([r.get("seconds_per_round", 0.0) for r in batch])
             print(f"{seller.name:<24}{buyer.name:<34}"
@@ -61,10 +73,6 @@ def main():
                   f"{np.mean([r['buyer_utility_per_round'] for r in batch]):>12.3f}"
                   f"{np.mean([r['mean_based_score'] for r in batch]):>12.2f}{bad:>5}{secs:>9.2f}")
 
-    RESULTS.mkdir(exist_ok=True)
-    tag = f"_{args.tag}" if args.tag else ""
-    out = RESULTS / f"llm_{chat.label}_{args.history}_T{args.rounds}_s{args.seeds}{tag}.json"
-    out.write_text(json.dumps(runs))
     print(f"\nSaved {len(runs)} runs to {out}")
 
 
