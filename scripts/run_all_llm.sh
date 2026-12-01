@@ -2,7 +2,10 @@
 # Every LLM experiment in the report, one after another. Needs Ollama with both models pulled.
 # Before each experiment it waits until the Mac has enough memory and disk free.
 # Each run is saved as it finishes, so rerunning this script picks up where it stopped.
+# To keep it running after the terminal closes, start it in its own session and keep the Mac awake:
+#   perl -MPOSIX -e 'setsid; exec @ARGV' caffeinate -i sh scripts/run_all_llm.sh >> results/logs/run_all_llm.log 2>&1 &
 cd "$(dirname "$0")/.."
+trap 'echo "$(date "+%F %T") stopped by a signal"; exit 1' HUP INT TERM
 
 # GB the system could hand out now: free + inactive + speculative + purgeable pages
 available_memory_gb() {

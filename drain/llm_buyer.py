@@ -10,6 +10,7 @@ History formats:
 import json
 import re
 import time
+import urllib.error
 import urllib.request
 
 import numpy as np
@@ -78,8 +79,16 @@ class OllamaChat:
         request = urllib.request.Request(
             f"{self.url}/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
         )
-        with urllib.request.urlopen(request, timeout=300) as response:
-            result = json.loads(response.read())
+        # a busy or restarting server can fail once; try again before giving up
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response:
+                    result = json.loads(response.read())
+                break
+            except urllib.error.URLError:
+                if attempt == 2:
+                    raise
+                time.sleep(30)
         # Ollama silently drops the start of a prompt that is too long; a full window means that happened
         if result.get("prompt_eval_count", 0) >= self.context_tokens - 16:
             raise RuntimeError(f"prompt did not fit in {self.context_tokens} tokens; use fewer rounds")
