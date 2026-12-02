@@ -11,7 +11,7 @@ Benchmarks for one buyer whose value is uniform on [0, 1]:
 
 The plan, the status of each step and what is left to do are in [docs/PLAN.md](docs/PLAN.md).
 
-## Results so far (200 rounds, 5 seeds)
+## Results (200 rounds, 5 seeds)
 
 | Buyer | Revenue, honest | Revenue, bait | Buyer utility, bait | Bids 1.0 after bait |
 | --- | --- | --- | --- | --- |
@@ -26,6 +26,9 @@ The plan, the status of each step and what is left to do are in [docs/PLAN.md](d
 - **The theory holds in simulation.** Habit learners are drained, close to the predicted 0.368, and the swap-regret learner is protected.
 - **The 14B model is half-baited.** It learns to bid 1.0 while that bid is free and keeps doing so in 32% of paid rounds. That is not enough for the seller to profit (0.201, 95% interval [0.180, 0.222]), but the buyer keeps only about 6% of the 0.185 per round a careful buyer would earn against this seller.
 - **The 7B model ignores feedback.** Its bids track its value (correlation 0.92–0.97), so the bait never catches it, and it gains nothing from the free rounds either.
+- **How the history is shown decides.** Shown running totals, the 14B model is partly baited (0.150 at 100 rounds). Shown the full log, it bids its value (correlation 0.99) and the seller earns 0.004.
+- **No bait of this form drains the 14B model.** A shorter free phase (10%, 20%) earns 0.091 and 0.145; a lower price after the bait (0.8, 0.6) earns 0.175 and 0.152.
+- **Robustness.** The half-habit survives temperature 0 (0.193). A prompt that warns about bait does not protect the model (0.222, not significantly different from 0.201).
 
 Full tables with standard errors and tests: [results/summary.md](results/summary.md). Figures: [figures/](figures/). Report: [report/main.tex](report/main.tex).
 

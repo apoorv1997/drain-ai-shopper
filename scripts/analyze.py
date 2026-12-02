@@ -152,7 +152,7 @@ def stats_lines(groups, rounds=200):
         util = interval([r["buyer_utility_per_round"] for r in bait])
         habit = np.mean([r["mean_based_score"] for r in bait])
         lines.append(f"| {NAMES[buyer]} | {rev[0]:.3f} [{rev[1]:.3f}, {rev[2]:.3f}] | {rev_p:.1g} "
-                     f"| {util[0]:.3f} [{util[1]:.3f}, {util[2]:.3f}] | {util[0] / best:.0%} | {habit:.2f} |")
+                     f"| {util[0]:.3f} [{util[1]:.3f}, {util[2]:.3f}] | {max(util[0] / best, 0.0):.0%} | {habit:.2f} |")
     return lines + [""]
 
 
@@ -246,6 +246,22 @@ def write_latex_tables(groups, sweep):
         cells = [tex(sweep["revenue"][b][i]) if sweep["revenue"][b][i] else "--" for b in sweep["buyers"]]
         lines.append(f"{share:.2f} & " + " & ".join(cells) + " \\\\")
     (report / "table_sweep.tex").write_text("\n".join(lines) + "\n")
+
+    # robustness: the 14B buyer under each variation against bait (free share 1/e), follow the leader for reference
+    variants = [("llm_qwen2.5-14b_totals", 1.0), ("llm_qwen2.5-14b_totals_temp0", 1.0),
+                ("llm_qwen2.5-14b_totals_warned", 1.0), ("llm_qwen2.5-14b_totals", 0.8),
+                ("llm_qwen2.5-14b_totals", 0.6), ("follow_the_leader", 1.0), ("follow_the_leader", 0.8),
+                ("follow_the_leader", 0.6)]
+    lines = []
+    for buyer, charge in variants:
+        seller = BAIT if charge == 1.0 else f"{BAIT}_at_{charge:.1f}"
+        runs = groups.get((seller, buyer, 200))
+        if not runs:
+            continue
+        row = summarise(runs)
+        lines.append(f"{NAMES[buyer]} & {charge:.1f} & {tex(row['revenue'])} & {tex(row['utility'])} "
+                     f"& {row['top_bid_after_bait']:.2f} \\\\")
+    (report / "table_robust.tex").write_text("\n".join(lines) + "\n")
 
 
 def figure_revenue_utility(groups, out, rounds=200):

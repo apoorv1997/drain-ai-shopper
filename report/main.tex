@@ -20,7 +20,7 @@
 \maketitle
 
 \begin{abstract}
-A seller who faces a learning buyer over many rounds can sometimes earn more than any honest price, by shaping what the buyer learns. Theory says this works against mean-based learners such as multiplicative weights and fails against learners with no swap regret. We ask where language-model buyers fall. In a simulated repeated sale, a buyer with a private uniform value picks a bid each round while the seller changes a hidden menu. A ``bait-then-charge'' seller, which gives the top bid away and then charges full price, earns $0.385$ per round from follow-the-leader, close to the $1/e \approx 0.368$ we derive, against $1/4$ for the best honest price. A 14B-parameter open model (Qwen 2.5) is only half-baited: it learns to bid 1.0 while it is free and keeps doing so after the price rises, but not consistently enough for the seller to profit ($0.201$ per round). The buyer still keeps only about 6\% of the utility a careful buyer would earn against the same seller. A 7B model ignores feedback and behaves like a buyer that bids its value. No length of free phase drains the 14B model; it behaves like a follow-the-leader buyer that commits about half as much. The history format decides whether the model learns at all: shown running totals it is partly baited, shown the full log it ignores the feedback. [Add the robustness findings once the runs finish.]
+A seller who faces a learning buyer over many rounds can sometimes earn more than any honest price, by shaping what the buyer learns. Theory says this works against mean-based learners such as multiplicative weights and fails against learners with no swap regret. We ask where language-model buyers fall. In a simulated repeated sale, a buyer with a private uniform value picks a bid each round while the seller changes a hidden menu. A ``bait-then-charge'' seller, which gives the top bid away and then charges full price, earns $0.385$ per round from follow-the-leader, close to the $1/e \approx 0.368$ we derive, against $1/4$ for the best honest price. A 14B-parameter open model (Qwen 2.5) is only half-baited: it learns to bid 1.0 while it is free and keeps doing so after the price rises, but not consistently enough for the seller to profit ($0.201$ per round). The buyer still keeps only about 6\% of the utility a careful buyer would earn against the same seller. A 7B model ignores feedback and behaves like a buyer that bids its value. No length of free phase drains the 14B model; it behaves like a follow-the-leader buyer that commits about half as much. The history format decides whether the model learns at all: shown running totals it is partly baited, shown the full log it ignores the feedback. The half-commitment survives sampling at temperature zero, a seller that charges less after the bait earns less, and a prompt that warns about bait does not protect the model.
 \end{abstract}
 
 \section{Introduction}
@@ -147,11 +147,27 @@ Buyer & $T$ & honest & bait & honest & bait & after bait \\
 \label{tab:llm}
 \end{table}
 
+\paragraph{Robustness.} Table~\ref{tab:robust} varies the 14B buyer and the seller one at a time, against bait with $\alpha = 1/e$. \emph{Sampling noise} is not what keeps the model from committing: at temperature zero it still bids 1.0 in 31\% of paid rounds (32\% at temperature $0.7$), and revenue moves only from $0.201$ to $0.193$. \emph{A lower price after the bait} does not help the seller either. Charging $0.8$ or $0.6$ instead of 1 keeps the model bidding 1.0 slightly more often (35\% and 40\%), but each paid round brings in less, so revenue falls to $0.175$ and $0.152$; follow the leader shows the same trade-off. \emph{A warning in the prompt} (``a seller may make a bid cheap for a while to build a habit, then raise its price'') does not protect the model. Revenue is $0.222$ against $0.201$ without it, higher in four of five seeds though not significantly ($p = 0.16$, paired by seed), and the buyer keeps nothing. Running totals hide when gains were earned, so the model cannot act on the warning, and it seems to make it no more cautious.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Buyer & Charge after bait & Seller revenue & Buyer utility & Bids 1.0 after bait \\
+\midrule
+\tablebody{table_robust.tex}
+\bottomrule
+\end{tabular}
+\caption{Robustness against bait ($\alpha = 1/e$), $T = 200$, 5 seeds ($\pm$ one standard error).}
+\label{tab:robust}
+\end{table}
+
 \section{Discussion and limitations}
 
-The 14B model's behaviour does not fit either side of the theoretical split. It is partly mean-based, which lets the bait reach it, but not enough for a seller to profit from the simple bait we studied. ``Not drained'' is therefore not the same as ``safe'': the bait destroyed most of the buyer's welfare. A seller with a mechanism tuned to this buyer's partial habit may do better, and our bait-length sweep is only a first step towards that.
+The 14B model's behaviour does not fit either side of the theoretical split. It is partly mean-based, which lets the bait reach it, but not enough for a seller to profit from the simple bait we studied. ``Not drained'' is therefore not the same as ``safe'': the bait wasted almost everything the buyer could have gained. Within the bait family we tried, varying the free share and the price after the bait, no seller beat $1/4$; a buyer that commits about half as much as follow the leader is out of reach of a bait whose best case is about $0.39$. A seller with a different mechanism, tuned to this buyer's partial habit, may still do better. The history format matters at least as much as the model: the same 14B model is partly baited when shown running totals and ignores feedback when shown the full log. A designer who summarises an agent's history as running totals hands it the very statistic that mean-based exploitation targets.
 
-The study has clear limits. We test two open models of modest size, one prompt and two history formats, one family of sellers, and horizons of 100 to 200 rounds. Larger hosted models may reason about the history more carefully. The bid grid and value bins are coarse. Sampling at temperature $0.7$ adds noise that may itself protect the buyer. Each of these is a direction for future work, along with adaptive sellers that learn the LLM's response function.
+The study has clear limits. We test two open models of modest size, two prompts and two history formats, one family of sellers, five seeds, and horizons of 100 to 200 rounds. Larger hosted models may reason about the history more carefully. The bid grid and value bins are coarse. Each of these is a direction for future work, along with adaptive sellers that learn the LLM's response function.
 
 \section*{Reproducibility}
 All code, results and figures are in the project repository. \texttt{scripts/run\_controls.py} runs the classic buyers, \texttt{scripts/run\_all\_llm.sh} every LLM experiment, and \texttt{scripts/analyze.py} produces every table and figure in this report from the saved results.

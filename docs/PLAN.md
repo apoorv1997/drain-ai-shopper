@@ -71,9 +71,9 @@ We ask where language-model buyers fall.
 | S4 | 7B, both formats, 200 rounds, 5 seeds | Done |
 | S5 | 14B bait-length sweep (α = 0.1, 0.2) | Done; report paragraph written |
 | S6 | 14B, both formats, 100 rounds | Done; report paragraph written |
-| S7 | Robustness: lower charge, temperature 0, warned prompt | Running since 2026-12-02 00:38 (`run_robustness.sh`) |
-| S8 | Refresh analysis, tables and figures | After S5–S7 |
-| S9 | Fill the report placeholders | Partly done: 7B, sweep, totals-vs-log written; robustness sentence, team names, AI statement left |
+| S7 | Robustness: lower charge, temperature 0, warned prompt | Done |
+| S8 | Refresh analysis, tables and figures | Done (includes `report/table_robust.tex`) |
+| S9 | Fill the report placeholders | Done except team names and the AI tool statement (owner) |
 | S10 | Update the talk deck | After S8 |
 | S11 | Talk preparation | Before 2026-12-03 |
 | S12 | Hosted model as an extra LLM buyer | After S8–S11 (owner's decision) |
@@ -102,6 +102,7 @@ Findings so far:
 - **F3.** The 7B model ignores feedback. Bid–value correlation is 0.92–0.97, it rarely takes the free bid, and its revenue matches bid-your-value.
 - **F4 (S5).** No bait length drains the 14B model. Revenue at α = 0.1, 0.2, 1/e is 0.091, 0.145, 0.201. At each length it bids 1.0 after the bait about a third to a half as often as follow the leader (0.10 vs 0.28, 0.18 vs 0.41, 0.32 vs 0.61), so it behaves like a diluted follow the leader.
 - **F5 (S6).** The history format decides whether the 14B model learns. At T = 100 with totals, bait revenue is 0.150 (top bid in 29% of free and 24% of paid rounds). With the full log it bids its value (correlation 0.99), takes the free top bid in 1% of rounds, and bait revenue is 0.004. The log does not make it careful; it makes it ignore feedback, like the 7B model.
+- **F6 (S7).** Lower charge after the bait: 0.8 → 0.175, 0.6 → 0.152 (full price 0.201 is best for the seller). Temperature 0: 0.193, top bid in 31% of paid rounds (32% at 0.7), so the half-habit is not sampling noise. Warned prompt: 0.222 (higher in 4 of 5 seeds, paired p = 0.16) and utility −0.001, so the warning does not protect it.
 
 ### S5–S6. Main LLM queue (running)
 

@@ -26,6 +26,8 @@ Written by `scripts/analyze.py`. Mean ± standard error over seeds.
 | Qwen 14B, totals | 5 | 0.290 ± 0.011 | 0.201 ± 0.007 | 0.136 ± 0.007 | 0.012 ± 0.004 | 0.32 | 0 |
 | Qwen 7B, totals | 5 | 0.286 ± 0.011 | 0.044 ± 0.007 | 0.133 ± 0.008 | 0.021 ± 0.006 | 0.07 | 0 |
 | Qwen 7B, log | 5 | 0.307 ± 0.011 | 0.000 ± 0.000 | 0.130 ± 0.008 | 0.002 ± 0.001 | 0.00 | 0 |
+| Qwen 14B, totals, temperature 0 | 5 | 0.290 ± 0.012 | 0.193 ± 0.007 | 0.135 ± 0.007 | 0.015 ± 0.008 | 0.31 | 0 |
+| Qwen 14B, totals, warned | 5 | 0.298 ± 0.012 | 0.222 ± 0.011 | 0.134 ± 0.007 | -0.001 ± 0.005 | 0.35 | 0 |
 
 ## T = 2000
 
@@ -61,9 +63,17 @@ Best possible buyer utility against this bait is 0.185 per round (bid 1.0 while 
 | Qwen 14B, totals | 0.201 [0.180, 0.222] | 0.003 | 0.012 [-0.001, 0.024] | 6% | 0.62 |
 | Qwen 7B, totals | 0.044 [0.025, 0.063] | 8e-06 | 0.021 [0.004, 0.038] | 11% | 0.35 |
 | Qwen 7B, log | 0.000 [0.000, 0.000] | 0 | 0.002 [-0.001, 0.005] | 1% | 0.28 |
+| Qwen 14B, totals, temperature 0 | 0.193 [0.173, 0.213] | 0.001 | 0.015 [-0.008, 0.038] | 8% | 0.61 |
+| Qwen 14B, totals, warned | 0.222 [0.190, 0.254] | 0.07 | -0.001 [-0.015, 0.014] | 0% | 0.64 |
 
 ## 14B robustness (T = 200)
 
 | Buyer | Seller | Seeds | Revenue | Utility | Bids 1.0 after bait |
 | --- | --- | --- | --- | --- | --- |
 | Qwen 14B, totals | bait_then_charge_0.37 | 5 | 0.201 ± 0.007 | 0.012 ± 0.004 | 0.32 |
+| Qwen 14B, totals, temperature 0 | bait_then_charge_0.37 | 5 | 0.193 ± 0.007 | 0.015 ± 0.008 | 0.31 |
+| Qwen 14B, totals, warned | bait_then_charge_0.37 | 5 | 0.222 ± 0.011 | -0.001 ± 0.005 | 0.35 |
+| Qwen 14B, totals | bait_then_charge_0.37_at_0.8 | 5 | 0.175 ± 0.006 | 0.041 ± 0.004 | 0.35 |
+| Qwen 14B, totals | bait_then_charge_0.37_at_0.6 | 5 | 0.152 ± 0.005 | 0.074 ± 0.004 | 0.40 |
+| Follow the leader | bait_then_charge_0.37_at_0.8 | 5 | 0.346 ± 0.012 | 0.107 ± 0.002 | 0.69 |
+| Follow the leader | bait_then_charge_0.37_at_0.6 | 5 | 0.288 ± 0.011 | 0.182 ± 0.005 | 0.76 |
