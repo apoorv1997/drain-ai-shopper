@@ -2,7 +2,7 @@
 
 This document is the single source of truth for what has been done and what is left. It is written so that a person or an AI agent can pick up the work without other context. Work through Section 5 in order. Each step lists its inputs, the commands to run, the expected outputs, and a "done when" check. Update the **Status** fields and the date below as steps finish.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 ## 1. The project in one page
 
@@ -69,11 +69,11 @@ We ask where language-model buyers fall.
 | S2 | LLM buyer and Ollama client | Done |
 | S3 | 14B, totals, 200 rounds, 5 seeds | Done |
 | S4 | 7B, both formats, 200 rounds, 5 seeds | Done |
-| S5 | 14B bait-length sweep (α = 0.1, 0.2) | Running (queue `run_all_llm.sh`) |
-| S6 | 14B, both formats, 100 rounds | Queued after S5 |
+| S5 | 14B bait-length sweep (α = 0.1, 0.2) | Done; report paragraph written |
+| S6 | 14B, both formats, 100 rounds | Running (queue `run_all_llm.sh`) |
 | S7 | Robustness: lower charge, temperature 0, warned prompt | Queued (`run_robustness.sh`) |
 | S8 | Refresh analysis, tables and figures | After S5–S7 |
-| S9 | Fill the report placeholders | Partly done (7B paragraph written) |
+| S9 | Fill the report placeholders | Partly done (7B and sweep paragraphs written) |
 | S10 | Update the talk deck | After S8 |
 | S11 | Talk preparation | Before 2026-12-03 |
 | S12 | Hosted model as an extra LLM buyer | After S8–S11 (owner's decision) |
@@ -100,6 +100,7 @@ Findings so far:
 - **F1.** The classic learners match theory. Follow the leader pays 0.385 against a prediction of 0.368, and the bait-length sweep follows α ln(1/α). Swap regret is protected.
 - **F2.** The 14B model is half-baited. It bids 1.0 in about half the free rounds and in 32% of paid rounds. The seller does not profit (p = 0.003 against 1/4). The buyer keeps about 6% of the 0.185 a careful buyer would earn, and its habit score is 0.62 (follow the leader 1.00, swap regret 0.35).
 - **F3.** The 7B model ignores feedback. Bid–value correlation is 0.92–0.97, it rarely takes the free bid, and its revenue matches bid-your-value.
+- **F4 (S5).** No bait length drains the 14B model. Revenue at α = 0.1, 0.2, 1/e is 0.091, 0.145, 0.201. At each length it bids 1.0 after the bait about a third to a half as often as follow the leader (0.10 vs 0.28, 0.18 vs 0.41, 0.32 vs 0.61), so it behaves like a diluted follow the leader.
 
 ### S5–S6. Main LLM queue (running)
 
