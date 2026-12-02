@@ -70,10 +70,10 @@ We ask where language-model buyers fall.
 | S3 | 14B, totals, 200 rounds, 5 seeds | Done |
 | S4 | 7B, both formats, 200 rounds, 5 seeds | Done |
 | S5 | 14B bait-length sweep (α = 0.1, 0.2) | Done; report paragraph written |
-| S6 | 14B, both formats, 100 rounds | Running (queue `run_all_llm.sh`) |
-| S7 | Robustness: lower charge, temperature 0, warned prompt | Queued (`run_robustness.sh`) |
+| S6 | 14B, both formats, 100 rounds | Done; report paragraph written |
+| S7 | Robustness: lower charge, temperature 0, warned prompt | Running since 2026-12-02 00:38 (`run_robustness.sh`) |
 | S8 | Refresh analysis, tables and figures | After S5–S7 |
-| S9 | Fill the report placeholders | Partly done (7B and sweep paragraphs written) |
+| S9 | Fill the report placeholders | Partly done: 7B, sweep, totals-vs-log written; robustness sentence, team names, AI statement left |
 | S10 | Update the talk deck | After S8 |
 | S11 | Talk preparation | Before 2026-12-03 |
 | S12 | Hosted model as an extra LLM buyer | After S8–S11 (owner's decision) |
@@ -101,6 +101,7 @@ Findings so far:
 - **F2.** The 14B model is half-baited. It bids 1.0 in about half the free rounds and in 32% of paid rounds. The seller does not profit (p = 0.003 against 1/4). The buyer keeps about 6% of the 0.185 a careful buyer would earn, and its habit score is 0.62 (follow the leader 1.00, swap regret 0.35).
 - **F3.** The 7B model ignores feedback. Bid–value correlation is 0.92–0.97, it rarely takes the free bid, and its revenue matches bid-your-value.
 - **F4 (S5).** No bait length drains the 14B model. Revenue at α = 0.1, 0.2, 1/e is 0.091, 0.145, 0.201. At each length it bids 1.0 after the bait about a third to a half as often as follow the leader (0.10 vs 0.28, 0.18 vs 0.41, 0.32 vs 0.61), so it behaves like a diluted follow the leader.
+- **F5 (S6).** The history format decides whether the 14B model learns. At T = 100 with totals, bait revenue is 0.150 (top bid in 29% of free and 24% of paid rounds). With the full log it bids its value (correlation 0.99), takes the free top bid in 1% of rounds, and bait revenue is 0.004. The log does not make it careful; it makes it ignore feedback, like the 7B model.
 
 ### S5–S6. Main LLM queue (running)
 

@@ -2,6 +2,17 @@
 
 Written by `scripts/analyze.py`. Mean ± standard error over seeds.
 
+## T = 100
+
+| Buyer | Seeds | Revenue, honest | Revenue, bait | Utility, honest | Utility, bait | Bids 1.0 after bait | Unreadable replies |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Follow the leader | 5 | 0.239 ± 0.006 | 0.388 ± 0.024 | 0.120 ± 0.008 | 0.007 ± 0.013 | 0.62 | 0 |
+| MWU (fast) | 5 | 0.280 ± 0.007 | 0.360 ± 0.026 | 0.121 ± 0.007 | 0.042 ± 0.015 | 0.57 | 0 |
+| Swap regret | 5 | 0.281 ± 0.010 | 0.056 ± 0.012 | 0.014 ± 0.008 | 0.002 ± 0.004 | 0.09 | 0 |
+| Bid your value | 5 | 0.294 ± 0.008 | 0.032 ± 0.008 | 0.131 ± 0.008 | 0.024 ± 0.006 | 0.05 | 0 |
+| Qwen 14B, totals | 5 | 0.292 ± 0.006 | 0.150 ± 0.007 | 0.131 ± 0.006 | 0.023 ± 0.010 | 0.24 | 0 |
+| Qwen 14B, log | 5 | 0.310 ± 0.008 | 0.004 ± 0.002 | 0.129 ± 0.006 | 0.002 ± 0.002 | 0.01 | 0 |
+
 ## T = 200
 
 | Buyer | Seeds | Revenue, honest | Revenue, bait | Utility, honest | Utility, bait | Bids 1.0 after bait | Unreadable replies |
