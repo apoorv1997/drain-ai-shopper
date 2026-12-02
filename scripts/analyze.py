@@ -335,10 +335,12 @@ def figure_bait_sweep(sweep, out):
         is_llm = buyer.startswith("llm_")
         ax.errorbar(x, y, yerr=err, color=LINE_COLORS[buyer], linewidth=2, marker="o",
                     markersize=6 if is_llm else 4, elinewidth=0.8, capsize=0)
-        ax.text(x[-1] + 0.012, y[-1], NAMES[buyer], color=TEXT, fontsize=8, va="center")
+        # these two end close together; nudge their labels apart
+        nudge = {"swap_regret": 0.012, "bid_your_value": -0.012}.get(buyer, 0.0)
+        ax.text(x[-1] + 0.012, y[-1] + nudge, NAMES[buyer], color=TEXT, fontsize=8, va="center")
     grid = np.linspace(0.02, 0.6, 100)
     ax.plot(grid, grid * np.log(1 / grid), color=MUTED, linestyle=":", linewidth=1)
-    ax.text(0.16, 0.165, "dotted: theory for follow the leader", fontsize=8, color=MUTED)
+    ax.text(0.40, 0.41, "dotted: theory for follow the leader", fontsize=8, color=MUTED)
     ax.axhline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
     ax.text(0.61, MYERSON + 0.006, "best honest 1/4", fontsize=8, color=TEXT, ha="right")
     ax.set_xlim(0, 0.62)
