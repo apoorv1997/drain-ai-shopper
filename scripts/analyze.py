@@ -19,6 +19,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from scipy import stats  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -46,6 +47,8 @@ NAMES = {
     "llm_qwen2.5-14b_log": "Qwen 14B, log",
     "llm_qwen2.5-7b_totals": "Qwen 7B, totals",
     "llm_qwen2.5-7b_log": "Qwen 7B, log",
+    "llm_qwen2.5-14b_totals_temp0": "Qwen 14B, totals, temperature 0",
+    "llm_qwen2.5-14b_totals_warned": "Qwen 14B, totals, warned",
 }
 # one color per buyer, the same in every line chart (validated palette, direct labels for contrast)
 LINE_COLORS = {
@@ -72,8 +75,11 @@ def load_runs():
     for path in files:
         if not path.exists():
             continue
+        # temperature-0 runs share buyer and seller names with the default runs, so they get their own name
+        suffix = "_temp0" if path.stem.endswith("_temp0") else ""
         for run in json.loads(path.read_text()):
-            groups[(run["seller"], run["buyer"], run["num_rounds"])][run["seed"]] = run
+            buyer = run["buyer"] + suffix if run["buyer"].startswith("llm_") else run["buyer"]
+            groups[(run["seller"], buyer, run["num_rounds"])][run["seed"]] = run
     return {key: list(by_seed.values()) for key, by_seed in groups.items()}
 
 
@@ -88,7 +94,9 @@ def charge_start(seller, num_rounds):
     """First round in which the bait seller charges, or None for other sellers."""
     if not seller.startswith("bait_then_charge_"):
         return None
-    share = 1 / np.e if seller == BAIT else float(seller.rsplit("_", 1)[1])
+    # names look like bait_then_charge_0.37 or bait_then_charge_0.37_at_0.6
+    share_text = seller.removeprefix("bait_then_charge_").split("_at_")[0]
+    share = 1 / np.e if share_text == "0.37" else float(share_text)
     return int(np.ceil(share * num_rounds))
 
 
@@ -109,6 +117,61 @@ def summarise(runs):
         "seeds": len(runs),
         "bad_replies": sum(r.get("bad_replies", 0) for r in runs),
     }
+
+
+def interval(values):
+    """Mean and 95% t-interval over seeds."""
+    values = np.asarray(values, dtype=float)
+    mean, se = values.mean(), values.std(ddof=1) / np.sqrt(len(values))
+    half = stats.t.ppf(0.975, len(values) - 1) * se
+    return mean, mean - half, mean + half
+
+
+def best_bait_utility(rounds=200):
+    """What a buyer who sees through the bait earns per round: bid 1.0 while it is free (gain = value,
+    1/2 on average), buy nothing once it costs 1."""
+    return 0.5 * charge_start(BAIT, rounds) / rounds
+
+
+def stats_lines(groups, rounds=200):
+    """For each LLM buyer against bait: is revenue different from 1/4, and how much of the best possible
+    utility does the buyer keep?"""
+    best = best_bait_utility(rounds)
+    lines = [f"## Tests against bait (T = {rounds}, 95% intervals over seeds)", "",
+             f"Best possible buyer utility against this bait is {best:.3f} per round "
+             "(bid 1.0 while free, then stop); against the honest price it is 0.125.", "",
+             "| Buyer | Revenue | p (revenue = 1/4) | Utility | Share of best utility | Habit score |",
+             "| --- | --- | --- | --- | --- | --- |"]
+    for buyer in [b for b in NAMES if b.startswith("llm_")]:
+        bait = groups.get((BAIT, buyer, rounds))
+        if not bait or len(bait) < 2:
+            continue
+        revenue = [r["revenue_per_round"] for r in bait]
+        rev = interval(revenue)
+        rev_p = stats.ttest_1samp(revenue, MYERSON).pvalue if np.std(revenue) > 0 else 0.0
+        util = interval([r["buyer_utility_per_round"] for r in bait])
+        habit = np.mean([r["mean_based_score"] for r in bait])
+        lines.append(f"| {NAMES[buyer]} | {rev[0]:.3f} [{rev[1]:.3f}, {rev[2]:.3f}] | {rev_p:.1g} "
+                     f"| {util[0]:.3f} [{util[1]:.3f}, {util[2]:.3f}] | {util[0] / best:.0%} | {habit:.2f} |")
+    return lines + [""]
+
+
+def robustness_lines(groups, rounds=200):
+    """The 14B totals buyer under each variation, against the bait sellers, next to follow the leader."""
+    variants = [("llm_qwen2.5-14b_totals", BAIT), ("llm_qwen2.5-14b_totals_temp0", BAIT),
+                ("llm_qwen2.5-14b_totals_warned", BAIT),
+                ("llm_qwen2.5-14b_totals", BAIT + "_at_0.8"), ("llm_qwen2.5-14b_totals", BAIT + "_at_0.6"),
+                ("follow_the_leader", BAIT + "_at_0.8"), ("follow_the_leader", BAIT + "_at_0.6")]
+    lines = [f"## 14B robustness (T = {rounds})", "",
+             "| Buyer | Seller | Seeds | Revenue | Utility | Bids 1.0 after bait |", "| --- | --- | --- | --- | --- | --- |"]
+    for buyer, seller in variants:
+        runs = groups.get((seller, buyer, rounds))
+        if not runs:
+            continue
+        row = summarise(runs)
+        lines.append(f"| {NAMES[buyer]} | {seller} | {row['seeds']} | {fmt(row['revenue'])} "
+                     f"| {fmt(row['utility'])} | {row['top_bid_after_bait']:.2f} |")
+    return lines + [""]
 
 
 def fmt(pair):
@@ -144,6 +207,7 @@ def write_summary(groups, sweep):
                                     for b in sweep["buyers"]]
         lines.append("| " + " | ".join(cells) + " |")
     lines.append("")
+    lines += stats_lines(groups) + robustness_lines(groups)
     (RESULTS / "summary.md").write_text("\n".join(lines))
 
 
