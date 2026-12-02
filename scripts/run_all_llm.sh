@@ -7,11 +7,10 @@
 cd "$(dirname "$0")/.."
 trap 'echo "$(date "+%F %T") stopped by a signal"; exit 1' HUP INT TERM
 
-# GB the system could hand out now: free + inactive + speculative + purgeable pages
+# GB macOS reports as free, counting memory it can reclaim from other apps' caches
 available_memory_gb() {
-    vm_stat | awk '/page size of/ {size = $8}
-        /Pages free|Pages inactive|Pages speculative|Pages purgeable/ {gsub(/\./, "", $NF); pages += $NF}
-        END {printf "%d", pages * size / 1073741824}'
+    total=$(sysctl -n hw.memsize)
+    memory_pressure | awk -v total="$total" '/free percentage/ {gsub(/%/, "", $NF); printf "%d", $NF * total / 100 / 1073741824}'
 }
 
 free_disk_gb() {
@@ -33,13 +32,15 @@ python3 -u scripts/run_llm.py --model qwen2.5:7b --history both --rounds 200 --s
 ollama stop qwen2.5:7b
 
 # 2. 14B, totals history: the default bait (37% free) and two shorter bait phases (about 10 GB)
-wait_for 11 3
+wait_for 10 3
 python3 -u scripts/run_llm.py --model qwen2.5:14b --history totals --rounds 200 --seeds 5 --context 4096
 python3 -u scripts/run_llm.py --model qwen2.5:14b --history totals --rounds 200 --seeds 5 --context 4096 \
     --sellers bait:0.1,bait:0.2 --tag bait_sweep
 
+ollama stop qwen2.5:14b
+
 # 3. 14B, both history formats at 100 rounds (about 11 GB; a 200-round log does not fit in 18 GB)
-wait_for 12 3
+wait_for 11 3
 python3 -u scripts/run_llm.py --model qwen2.5:14b --history both --rounds 100 --seeds 5 --context 10240
 ollama stop qwen2.5:14b
 
