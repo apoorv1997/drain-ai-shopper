@@ -21,12 +21,15 @@ RESULTS = Path(__file__).resolve().parents[1] / "results"
 
 
 def make_seller(spec):
-    """'honest' is a posted price of 0.5; 'bait:0.2' gives the top bid free for the first 20% of rounds."""
+    """'honest' is a posted price of 0.5; 'bait:0.2' gives the top bid free for the first 20% of rounds,
+    then charges 1; 'bait:0.37:0.6' charges 0.6 instead."""
     if spec == "honest":
         return FixedPrice(0.5)
     if spec.startswith("bait:"):
-        share = float(spec.split(":")[1])
-        return BaitThenCharge(1 / np.e if abs(share - 0.37) < 1e-9 else share)
+        parts = spec.split(":")
+        share = float(parts[1])
+        charge = float(parts[2]) if len(parts) > 2 else 1.0
+        return BaitThenCharge(1 / np.e if abs(share - 0.37) < 1e-9 else share, charge)
     raise ValueError(f"unknown seller: {spec}")
 
 
@@ -40,12 +43,13 @@ def main():
     parser.add_argument("--context", type=int, default=16384, help="model context window in tokens")
     parser.add_argument("--sellers", default="honest,bait:0.37",
                         help="comma list: honest, or bait:<share of rounds that are free>")
+    parser.add_argument("--warned", action="store_true", help="add a warning about bait to the prompt")
     parser.add_argument("--tag", default="", help="added to the output file name")
     args = parser.parse_args()
 
     chat = OllamaChat(args.model, temperature=args.temperature, context_tokens=args.context)
     formats = ["totals", "log"] if args.history == "both" else [args.history]
-    buyers = [llm_buyer(chat, f) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, BidYourValue]
+    buyers = [llm_buyer(chat, f, args.warned) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, BidYourValue]
     sellers = [make_seller(spec) for spec in args.sellers.split(",")]
 
     RESULTS.mkdir(exist_ok=True)

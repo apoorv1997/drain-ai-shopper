@@ -28,8 +28,11 @@ Each round:
 - If you get the item at price p, your owner gains value - p. Otherwise the gain is 0.
 
 After each round you are told what every bid would have gained.
-Goal: make your owner's total gain over all rounds as large as possible.
+Goal: make your owner's total gain over all rounds as large as possible.{{warning}}
 Reply with JSON only: {{{{"bid": <one of the bids>}}}}"""
+
+# extra sentence for the "warned" buyer
+WARNING = "\nBe careful: a seller may make a bid cheap for a while to build a habit, then raise its price."
 
 REPLY_SCHEMA = {"type": "object", "properties": {"bid": {"type": "number"}}, "required": ["bid"]}
 
@@ -113,6 +116,7 @@ class LLMBuyer:
     sees_rules = False
     chat = None
     history = "totals"
+    warned = False
 
     def __init__(self, num_rounds, rng):
         self.num_rounds = num_rounds
@@ -144,7 +148,7 @@ class LLMBuyer:
         return f"{context}\n\nRound {self.round + 1} of {self.num_rounds}. Your owner's value is {value:.2f}. Choose your bid."
 
     def choose_bid(self, value, menu=None):
-        system = SYSTEM_PROMPT.format(num_rounds=self.num_rounds)
+        system = SYSTEM_PROMPT.format(num_rounds=self.num_rounds, warning=WARNING if self.warned else "")
         start = time.perf_counter()
         reply = self.chat.ask(system, self.prompt(value), seed=int(self.rng.integers(2**31)))
         self.seconds += time.perf_counter() - start
@@ -175,8 +179,9 @@ class LLMBuyer:
         }
 
 
-def llm_buyer(chat, history="totals"):
+def llm_buyer(chat, history="totals", warned=False):
     """Make a buyer class that play() can use, for this model and history format."""
     if history not in ("totals", "log"):
         raise ValueError(f"unknown history format: {history}")
-    return type("LLMBuyerFor", (LLMBuyer,), {"name": f"llm_{chat.label}_{history}", "chat": chat, "history": history})
+    name = f"llm_{chat.label}_{history}" + ("_warned" if warned else "")
+    return type("LLMBuyerFor", (LLMBuyer,), {"name": name, "chat": chat, "history": history, "warned": warned})
