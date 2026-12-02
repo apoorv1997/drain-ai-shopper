@@ -5,6 +5,7 @@ Outputs:
   figures/revenue_utility.pdf   seller revenue and buyer utility, honest vs bait, T = 200
   figures/top_bid_over_time.pdf how often each buyer bids 1.0, round by round, against bait
   figures/bait_sweep.pdf        bait revenue as the free phase gets shorter or longer
+  figures/two_sellers.pdf       each buyer's revenue for the bait seller against pay-your-bid
   figures/slides/               the same figures with larger text, for slides
   report/table_*.tex            table bodies for the report
 Experiments that have not been run yet are skipped.
@@ -24,23 +25,25 @@ from scipy import stats  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegret  # noqa: E402
+from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegretFast  # noqa: E402
 from drain.llm_buyer import parse_bid  # noqa: E402
-from drain.market import NUM_BIDS  # noqa: E402
-from drain.run import play  # noqa: E402
-from drain.sellers import BaitThenCharge  # noqa: E402
+from drain.market import NUM_BIDS, NUM_VALUE_BINS, value_bin  # noqa: E402
+from drain.run import play, swap_regret  # noqa: E402
+from drain.sellers import BaitThenCharge, FixedPrice, PayYourBid  # noqa: E402
 
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "figures"
 MYERSON = 0.25
 HONEST = "fixed_price_0.5"
 BAIT = "bait_then_charge_0.37"
+PAYBID = "pay_your_bid_0.5"
 
 NAMES = {
     "follow_the_leader": "Follow the leader",
     "mwu_fast": "MWU (fast)",
     "mwu": "MWU (textbook)",
-    "swap_regret": "Swap regret",
+    "swap_regret": "Swap regret (textbook)",
+    "swap_regret_fast": "Swap regret (fast)",
     "myopic": "Myopic best response",
     "bid_your_value": "Bid your value",
     "llm_qwen2.5-14b_totals": "Qwen 14B, totals",
@@ -56,6 +59,7 @@ LINE_COLORS = {
     "mwu_fast": "#6250d6",
     "llm_qwen2.5-14b_totals": "#1baf7a",
     "bid_your_value": "#eda100",
+    "swap_regret_fast": "#2a78d6",
     "swap_regret": "#008300",
 }
 HONEST_COLOR, BAIT_COLOR = "#2a78d6", "#d3333d"
@@ -90,6 +94,38 @@ def bids_of(run):
     return np.array([parse_bid(reply) or 0 for reply in run["replies"]])
 
 
+def seller_from_name(name):
+    if name.startswith("fixed_price_"):
+        return FixedPrice(float(name.removeprefix("fixed_price_")))
+    if name.startswith("pay_your_bid_"):
+        return PayYourBid(float(name.removeprefix("pay_your_bid_")))
+    share_text, _, charge = name.removeprefix("bait_then_charge_").partition("_at_")
+    share = 1 / np.e if share_text == "0.37" else float(share_text)
+    return BaitThenCharge(share, float(charge) if charge else 1.0)
+
+
+def swap_regret_of(run):
+    """Per-round swap regret within value bins. Older LLM files did not record it, so it is rebuilt by
+    replaying the seed: each round draws the value, then the LLM buyer draws one number for its call."""
+    if "swap_regret_per_round" in run:
+        return run["swap_regret_per_round"]
+    if not run["buyer"].startswith("llm_"):
+        return np.nan
+    seller, rounds = seller_from_name(run["seller"]), run["num_rounds"]
+    rng = np.random.default_rng(run["seed"])
+    gain_when_played = np.zeros((NUM_VALUE_BINS, NUM_BIDS, NUM_BIDS))
+    revenue = 0.0
+    for t, bid in enumerate(bids_of(run)):
+        value = rng.random()
+        rng.integers(2**31)
+        menu = seller.menu(t, rounds)
+        gain_when_played[value_bin(value), bid] += menu.buyer_utility(value)
+        revenue += menu.revenue(bid)
+    # the replay must give back the saved revenue, or the values are wrong
+    assert abs(revenue / rounds - run["revenue_per_round"]) < 1e-9, run["buyer"]
+    return swap_regret(gain_when_played) / rounds
+
+
 def charge_start(seller, num_rounds):
     """First round in which the bait seller charges, or None for other sellers."""
     if not seller.startswith("bait_then_charge_"):
@@ -114,6 +150,7 @@ def summarise(runs):
         "revenue": mean_se([r["revenue_per_round"] for r in runs]),
         "utility": mean_se([r["buyer_utility_per_round"] for r in runs]),
         "top_bid_after_bait": np.mean(top_bid),
+        "swap_regret": np.mean([swap_regret_of(r) for r in runs]),
         "seeds": len(runs),
         "bad_replies": sum(r.get("bad_replies", 0) for r in runs),
     }
@@ -153,6 +190,18 @@ def stats_lines(groups, rounds=200):
         habit = np.mean([r["mean_based_score"] for r in bait])
         lines.append(f"| {NAMES[buyer]} | {rev[0]:.3f} [{rev[1]:.3f}, {rev[2]:.3f}] | {rev_p:.1g} "
                      f"| {util[0]:.3f} [{util[1]:.3f}, {util[2]:.3f}] | {max(util[0] / best, 0.0):.0%} | {habit:.2f} |")
+    lines += ["", f"## Tests against pay-your-bid with reserve 0.5 (95% intervals over seeds)", "",
+              "A buyer that learns bids the reserve and pays 1/4; a buyer that bids its value pays about 0.40.", "",
+              "| Buyer | Rounds | Revenue | p (revenue = 1/4) | Utility |", "| --- | --- | --- | --- | --- |"]
+    for (seller, buyer, rounds_), runs in sorted(groups.items()):
+        if seller != PAYBID or not buyer.startswith("llm_") or len(runs) < 2:
+            continue
+        revenue = [r["revenue_per_round"] for r in runs]
+        rev = interval(revenue)
+        rev_p = stats.ttest_1samp(revenue, MYERSON).pvalue if np.std(revenue) > 0 else 0.0
+        util = interval([r["buyer_utility_per_round"] for r in runs])
+        lines.append(f"| {NAMES[buyer]} | {rounds_} | {rev[0]:.3f} [{rev[1]:.3f}, {rev[2]:.3f}] | {rev_p:.1g} "
+                     f"| {util[0]:.3f} [{util[1]:.3f}, {util[2]:.3f}] |")
     return lines + [""]
 
 
@@ -181,20 +230,22 @@ def fmt(pair):
 def write_summary(groups, sweep):
     lines = ["# Results summary", "", "Written by `scripts/analyze.py`. Mean ± standard error over seeds.", ""]
     for rounds in sorted({key[2] for key in groups}):
-        buyers = [b for b in NAMES if (HONEST, b, rounds) in groups or (BAIT, b, rounds) in groups]
+        buyers = [b for b in NAMES if any((seller, b, rounds) in groups for seller in (HONEST, BAIT, PAYBID))]
         lines += [f"## T = {rounds}", "",
-                  "| Buyer | Seeds | Revenue, honest | Revenue, bait | Utility, honest | Utility, bait "
-                  "| Bids 1.0 after bait | Unreadable replies |",
-                  "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+                  "| Buyer | Seeds | Revenue, honest | Revenue, bait | Revenue, pay-your-bid | Utility, honest "
+                  "| Utility, bait | Bids 1.0 after bait | Swap regret, bait | Unreadable replies |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
         for buyer in buyers:
-            honest = summarise(groups[(HONEST, buyer, rounds)]) if (HONEST, buyer, rounds) in groups else None
-            bait = summarise(groups[(BAIT, buyer, rounds)]) if (BAIT, buyer, rounds) in groups else None
+            honest, bait, paybid = [summarise(groups[(seller, buyer, rounds)]) if (seller, buyer, rounds) in groups
+                                    else None for seller in (HONEST, BAIT, PAYBID)]
             cells = [
-                NAMES[buyer], str((bait or honest)["seeds"]),
+                NAMES[buyer], str((bait or honest or paybid)["seeds"]),
                 fmt(honest["revenue"]) if honest else "-", fmt(bait["revenue"]) if bait else "-",
+                fmt(paybid["revenue"]) if paybid else "-",
                 fmt(honest["utility"]) if honest else "-", fmt(bait["utility"]) if bait else "-",
                 f"{bait['top_bid_after_bait']:.2f}" if bait else "-",
-                str((honest["bad_replies"] if honest else 0) + (bait["bad_replies"] if bait else 0)),
+                f"{bait['swap_regret']:.3f}" if bait else "-",
+                str(sum(row["bad_replies"] for row in (honest, bait, paybid) if row)),
             ]
             lines.append("| " + " | ".join(cells) + " |")
         lines.append("")
@@ -233,7 +284,7 @@ def write_latex_tables(groups, sweep):
     """Table bodies for the report, so its numbers always come from the result files."""
     report = ROOT / "report"
     report.mkdir(exist_ok=True)
-    main_rows = [(b, 200) for b in ["follow_the_leader", "mwu_fast", "mwu", "swap_regret", "myopic",
+    main_rows = [(b, 200) for b in ["follow_the_leader", "mwu_fast", "mwu", "swap_regret_fast", "swap_regret", "myopic",
                                     "bid_your_value", "llm_qwen2.5-7b_totals", "llm_qwen2.5-7b_log",
                                     "llm_qwen2.5-14b_totals"]]
     (report / "table_main.tex").write_text(latex_rows(groups, main_rows))
@@ -263,10 +314,61 @@ def write_latex_tables(groups, sweep):
                      f"& {row['top_bid_after_bait']:.2f} \\\\")
     (report / "table_robust.tex").write_text("\n".join(lines) + "\n")
 
+    # each buyer against the two sellers that exploit opposite weaknesses
+    lines = []
+    for buyer, rounds in TWO_SELLER_ROWS:
+        if (BAIT, buyer, rounds) not in groups or (PAYBID, buyer, rounds) not in groups:
+            continue
+        bait, paybid = summarise(groups[(BAIT, buyer, rounds)]), summarise(groups[(PAYBID, buyer, rounds)])
+        lines.append(f"{NAMES[buyer]} & {rounds} & {bait['swap_regret']:.3f} & {tex(bait['revenue'])} "
+                     f"& {tex(paybid['revenue'])} & {tex(paybid['utility'])} \\\\")
+    (report / "table_two.tex").write_text("\n".join(lines) + "\n")
+
+
+TWO_SELLER_ROWS = [("follow_the_leader", 2000), ("mwu_fast", 2000), ("swap_regret_fast", 2000),
+                   ("swap_regret", 2000), ("myopic", 2000), ("bid_your_value", 2000),
+                   ("llm_qwen2.5-7b_totals", 200), ("llm_qwen2.5-7b_log", 200),
+                   ("llm_qwen2.5-14b_totals", 200), ("llm_qwen2.5-14b_log", 100)]
+
+
+def figure_two_sellers(groups, out):
+    """Each buyer as a point: revenue the bait seller earns from it, against revenue pay-your-bid earns."""
+    points = [(b, r) for b, r in TWO_SELLER_ROWS if (BAIT, b, r) in groups and (PAYBID, b, r) in groups]
+    fig, ax = plt.subplots(figsize=(5.4 * out["scale"], 3.9 * out["scale"] * out["height"]))
+    ax.axvspan(MYERSON, 0.45, color="#fbe9ea", zorder=0)
+    ax.axhspan(MYERSON, 0.5, color="#fbe9ea", zorder=0)
+    ax.axvline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
+    ax.axhline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
+    for buyer, rounds in points:
+        x = summarise(groups[(BAIT, buyer, rounds)])["revenue"][0]
+        y = summarise(groups[(PAYBID, buyer, rounds)])["revenue"][0]
+        is_llm = buyer.startswith("llm_")
+        ax.scatter(x, y, s=55 if is_llm else 30, color=BAIT_COLOR if is_llm else MUTED, zorder=3,
+                   marker="D" if is_llm else "o")
+        dx, dy, align = LABEL_OFFSETS.get(buyer, (6, 3, "left"))
+        ax.annotate(NAMES[buyer], (x, y), xytext=(dx, dy), textcoords="offset points", ha=align,
+                    fontsize=7.5, color=TEXT)
+    ax.text(0.44, 0.16, "drained by bait", ha="right", fontsize=8, color=BAIT_COLOR)
+    ax.text(0.008, 0.49, "drained by pay-your-bid", va="top", fontsize=8, color=BAIT_COLOR)
+    ax.set_xlim(-0.01, 0.45)
+    ax.set_ylim(0.15, 0.5)
+    ax.set_xlabel("Revenue per round, bait then charge")
+    ax.set_ylabel("Revenue per round, pay-your-bid")
+    fig.tight_layout()
+    save(fig, "two_sellers", out)
+
+
+# label positions in points, so labels of nearby buyers do not overlap
+LABEL_OFFSETS = {
+    "follow_the_leader": (4, 7, "left"),
+    "mwu_fast": (-2, 7, "right"),
+    "swap_regret_fast": (0, -13, "center"),
+}
+
 
 def figure_revenue_utility(groups, out, rounds=200):
-    buyers = [b for b in ["follow_the_leader", "mwu_fast", "llm_qwen2.5-14b_totals", "llm_qwen2.5-7b_totals",
-                          "llm_qwen2.5-7b_log", "bid_your_value", "swap_regret", "myopic"]
+    buyers = [b for b in ["follow_the_leader", "mwu_fast", "swap_regret_fast", "llm_qwen2.5-14b_totals",
+                          "llm_qwen2.5-7b_totals", "llm_qwen2.5-7b_log", "bid_your_value", "swap_regret", "myopic"]
               if (HONEST, b, rounds) in groups and (BAIT, b, rounds) in groups]
     rows = np.arange(len(buyers))
     fig, axes = plt.subplots(1, 2, figsize=(7.2 * out["scale"], (0.42 * len(buyers) + 1.2) * out["scale"]), sharey=True)
@@ -320,8 +422,8 @@ def figure_top_bid_over_time(groups, out, rounds=200, window=20):
 
 def bait_sweep(groups, rounds=200, seeds=range(5)):
     """Classic buyers are simulated at many free shares; LLM points come from saved runs."""
-    shares = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.37, 0.45, 0.55]
-    classic = [FollowTheLeader, MWUFast, SwapRegret, BidYourValue]
+    shares = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.37, 0.45, 0.5, 0.55, 0.6]
+    classic = [FollowTheLeader, MWUFast, SwapRegretFast, BidYourValue]
     revenue = {}
     for buyer_class in classic:
         revenue[buyer_class.name] = []
@@ -352,14 +454,14 @@ def figure_bait_sweep(sweep, out):
         ax.errorbar(x, y, yerr=err, color=LINE_COLORS[buyer], linewidth=2, marker="o",
                     markersize=6 if is_llm else 4, elinewidth=0.8, capsize=0)
         # these two end close together; nudge their labels apart
-        nudge = {"swap_regret": 0.012, "bid_your_value": -0.012}.get(buyer, 0.0)
+        nudge = {"swap_regret_fast": -0.012, "mwu_fast": 0.006}.get(buyer, 0.0)
         ax.text(x[-1] + 0.012, y[-1] + nudge, NAMES[buyer], color=TEXT, fontsize=8, va="center")
-    grid = np.linspace(0.02, 0.6, 100)
+    grid = np.linspace(0.02, 0.62, 100)
     ax.plot(grid, grid * np.log(1 / grid), color=MUTED, linestyle=":", linewidth=1)
     ax.text(0.40, 0.41, "dotted: theory for follow the leader", fontsize=8, color=MUTED)
     ax.axhline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
-    ax.text(0.61, MYERSON + 0.006, "best honest 1/4", fontsize=8, color=TEXT, ha="right")
-    ax.set_xlim(0, 0.62)
+    ax.text(0.64, MYERSON + 0.006, "best honest 1/4", fontsize=8, color=TEXT, ha="right")
+    ax.set_xlim(0, 0.65)
     ax.set_ylim(0, 0.45)
     ax.yaxis.grid(True, color=GRID, linewidth=0.8)
     ax.set_xlabel("Share of rounds in which the top bid is free")
@@ -387,6 +489,7 @@ def main():
         figure_revenue_utility(groups, out)
         figure_top_bid_over_time(groups, out)
         figure_bait_sweep(sweep, out)
+        figure_two_sellers(groups, out)
     print(f"Wrote {RESULTS / 'summary.md'} and figures in {FIGURES}")
 
 

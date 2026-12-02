@@ -12,17 +12,18 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegret  # noqa: E402
+from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast  # noqa: E402
 from drain.llm_buyer import OllamaChat, llm_buyer  # noqa: E402
 from drain.run import play  # noqa: E402
-from drain.sellers import BaitThenCharge, FixedPrice  # noqa: E402
+from drain.sellers import BaitThenCharge, FixedPrice, PayYourBid  # noqa: E402
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 
 
 def make_seller(spec):
     """'honest' is a posted price of 0.5; 'bait:0.2' gives the top bid free for the first 20% of rounds,
-    then charges 1; 'bait:0.37:0.6' charges 0.6 instead."""
+    then charges 1; 'bait:0.37:0.6' charges 0.6 instead; 'paybid:0.5' makes the buyer pay its bid,
+    with a reserve of 0.5."""
     if spec == "honest":
         return FixedPrice(0.5)
     if spec.startswith("bait:"):
@@ -30,6 +31,8 @@ def make_seller(spec):
         share = float(parts[1])
         charge = float(parts[2]) if len(parts) > 2 else 1.0
         return BaitThenCharge(1 / np.e if abs(share - 0.37) < 1e-9 else share, charge)
+    if spec.startswith("paybid:"):
+        return PayYourBid(float(spec.split(":")[1]))
     raise ValueError(f"unknown seller: {spec}")
 
 
@@ -42,14 +45,14 @@ def main():
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--context", type=int, default=16384, help="model context window in tokens")
     parser.add_argument("--sellers", default="honest,bait:0.37",
-                        help="comma list: honest, or bait:<share of rounds that are free>")
+                        help="comma list: honest, bait:<free share>[:<charge>], or paybid:<reserve>")
     parser.add_argument("--warned", action="store_true", help="add a warning about bait to the prompt")
     parser.add_argument("--tag", default="", help="added to the output file name")
     args = parser.parse_args()
 
     chat = OllamaChat(args.model, temperature=args.temperature, context_tokens=args.context)
     formats = ["totals", "log"] if args.history == "both" else [args.history]
-    buyers = [llm_buyer(chat, f, args.warned) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, BidYourValue]
+    buyers = [llm_buyer(chat, f, args.warned) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast, BidYourValue]
     sellers = [make_seller(spec) for spec in args.sellers.split(",")]
 
     RESULTS.mkdir(exist_ok=True)

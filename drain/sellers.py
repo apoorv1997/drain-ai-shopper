@@ -31,3 +31,17 @@ class BaitThenCharge:
         in_bait_phase = round_index < self.bait_share * num_rounds
         price[-1] = 0.0 if in_bait_phase else self.charge
         return Menu(win_prob=win_prob, price=price)
+
+
+class PayYourBid:
+    """Any bid at or above the reserve wins, and the buyer pays its own bid.
+    A buyer that learns bids just the reserve and pays what the honest price earns;
+    a buyer that bids its value pays far more."""
+
+    def __init__(self, reserve=0.5):
+        self.name = f"pay_your_bid_{reserve}"
+        self.reserve = reserve
+
+    def menu(self, round_index, num_rounds):
+        sells = BIDS >= self.reserve - 1e-9
+        return Menu(win_prob=sells.astype(float), price=BIDS.copy())

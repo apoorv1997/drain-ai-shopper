@@ -70,10 +70,11 @@ class SwapRegret:
 
     name = "swap_regret"
     sees_rules = False
+    rate_scale = 1
 
     def __init__(self, num_rounds, rng):
         self.rng = rng
-        self.learning_rate = default_learning_rate(num_rounds)
+        self.learning_rate = self.rate_scale * default_learning_rate(num_rounds)
         # totals[bin, i] is the running total seen by the sub-learner that advises on bid i
         self.totals = np.zeros((NUM_VALUE_BINS, NUM_BIDS, NUM_BIDS))
         self.last_mix = {}
@@ -99,6 +100,14 @@ class SwapRegret:
         mix = self.last_mix[bin_index]
         # each sub-learner is charged in proportion to how much the mix relied on its bid
         self.totals[bin_index] += mix[:, None] * utility_of_each_bid[None, :]
+
+
+class SwapRegretFast(SwapRegret):
+    """The same swap-regret learner with a 16x learning rate. At the textbook rate it barely moves
+    from random bidding within a few hundred rounds."""
+
+    name = "swap_regret_fast"
+    rate_scale = 16
 
 
 class MyopicBestResponse:
@@ -133,4 +142,4 @@ class BidYourValue:
         pass
 
 
-ALL_BUYERS = [MWU, MWUFast, FollowTheLeader, SwapRegret, MyopicBestResponse, BidYourValue]
+ALL_BUYERS = [MWU, MWUFast, FollowTheLeader, SwapRegret, SwapRegretFast, MyopicBestResponse, BidYourValue]

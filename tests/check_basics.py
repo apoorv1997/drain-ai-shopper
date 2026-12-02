@@ -6,11 +6,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from drain.buyers import BidYourValue, MyopicBestResponse, SwapRegret  # noqa: E402
+from drain.buyers import BidYourValue, FollowTheLeader, MyopicBestResponse, SwapRegret  # noqa: E402
 from drain.llm_buyer import FixedReply, llm_buyer, parse_bid  # noqa: E402
 from drain.market import value_bin  # noqa: E402
 from drain.run import play  # noqa: E402
-from drain.sellers import BaitThenCharge, FixedPrice  # noqa: E402
+from drain.sellers import BaitThenCharge, FixedPrice, PayYourBid  # noqa: E402
 
 
 def check_honest_price_earns_a_quarter():
@@ -21,6 +21,21 @@ def check_honest_price_earns_a_quarter():
 def check_bait_earns_nothing_from_myopic_buyer():
     result = play(BaitThenCharge(), MyopicBestResponse, num_rounds=2000, seed=0)
     assert result["revenue_per_round"] == 0.0
+
+
+def check_pay_your_bid():
+    # a buyer that sees the rules bids the reserve and pays what the honest price earns
+    myopic = play(PayYourBid(0.5), MyopicBestResponse, num_rounds=20000, seed=0)
+    assert abs(myopic["revenue_per_round"] - 0.25) < 0.01, myopic["revenue_per_round"]
+    # a buyer that bids its value pays it: about 0.4 on our grid
+    honest_bidder = play(PayYourBid(0.5), BidYourValue, num_rounds=20000, seed=0)
+    assert 0.38 < honest_bidder["revenue_per_round"] < 0.42, honest_bidder["revenue_per_round"]
+
+
+def check_follow_the_leader_has_little_swap_regret_against_bait():
+    # drained, yet almost no swap regret within its value bins
+    result = play(BaitThenCharge(), FollowTheLeader, num_rounds=2000, seed=0)
+    assert result["revenue_per_round"] > 0.33 and result["swap_regret_per_round"] < 0.01, result
 
 
 def check_value_bins():
@@ -77,6 +92,7 @@ def check_llm_prompt_formats():
 
 if __name__ == "__main__":
     checks = [check_honest_price_earns_a_quarter, check_bait_earns_nothing_from_myopic_buyer,
+              check_pay_your_bid, check_follow_the_leader_has_little_swap_regret_against_bait,
               check_value_bins, check_swap_regret_mix_is_a_distribution, check_bid_your_value, check_parse_bid,
               check_llm_buyer_always_top_bid_pays_after_bait, check_llm_buyer_bad_reply_means_no_purchase,
               check_llm_prompt_formats]
