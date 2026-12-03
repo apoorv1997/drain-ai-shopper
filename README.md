@@ -8,26 +8,32 @@ Benchmarks for one buyer whose value is uniform on [0, 1]:
 
 - **1/4**: the most an honest seller can earn per round (posted price 1/2, Myerson).
 - **about 0.37**: what a bait-then-charge seller takes from a pure habit learner (follow the leader). It gives the top bid away for the first α of rounds, then charges 1. Revenue is α ln(1/α), largest at α = 1/e.
+- **about 0.40**: what a pay-your-bid seller (any bid of 1/2 or more wins and pays the bid) takes from a buyer that bids its value. A buyer that learns bids exactly 1/2 and pays 1/4.
 
 The plan, the status of each step and what is left to do are in [docs/PLAN.md](docs/PLAN.md).
 
-## Results (200 rounds, 5 seeds)
+## Results (5 seeds)
 
-| Buyer | Revenue, honest | Revenue, bait | Buyer utility, bait | Bids 1.0 after bait |
+LLM buyers at 200 rounds; classic buyers at 200 rounds for the bait columns and 2000 rounds for pay-your-bid and swap regret.
+
+| Buyer | Revenue, honest | Revenue, bait | Revenue, pay-your-bid | Swap regret vs bait (per round) |
 | --- | --- | --- | --- | --- |
-| Follow the leader | 0.254 | **0.385** | 0.045 | 61% |
-| MWU, fast learning rate | 0.265 | **0.363** | 0.055 | 58% |
-| Swap regret | 0.283 | 0.063 | −0.007 | 10% |
-| Bid your value (never learns) | 0.290 | 0.039 | 0.019 | 6% |
-| Qwen 2.5 14B, running totals | 0.290 | 0.201 | 0.012 | 32% |
-| Qwen 2.5 7B, running totals | 0.286 | 0.044 | 0.021 | 7% |
-| Qwen 2.5 7B, full log | 0.307 | 0.000 | 0.002 | 0% |
+| Follow the leader | 0.254 | **0.385** | 0.249 | 0.003 |
+| MWU, fast learning rate | 0.265 | **0.363** | 0.247 | 0.004 |
+| Swap regret, fast learning rate | 0.284 | 0.254 (0.324 at 2000 rounds) | 0.242 | 0.020 |
+| Swap regret, textbook rate (barely learns) | 0.283 | 0.063 | **0.349** | 0.083 |
+| Bid your value (never learns) | 0.290 | 0.039 | **0.402** | 0.056 |
+| Myopic (sees the rules) | 0.266 | 0.000 | 0.250 | 0 |
+| Qwen 2.5 14B, running totals | 0.290 | 0.201 | **0.369** | 0.078 |
+| Qwen 2.5 7B, running totals | 0.286 | 0.044 | **0.351** | 0.074 |
+| Qwen 2.5 7B, full log | 0.307 | 0.000 | **0.428** | 0.089 |
 
-- **The theory holds in simulation.** Habit learners are drained, close to the predicted 0.368, and the swap-regret learner is protected.
-- **The 14B model is half-baited.** It learns to bid 1.0 while that bid is free and keeps doing so in 32% of paid rounds. That is not enough for the seller to profit (0.201, 95% interval [0.180, 0.222]), but the buyer keeps only about 6% of the 0.185 per round a careful buyer would earn against this seller.
-- **The 7B model ignores feedback.** Its bids track its value (correlation 0.92–0.97), so the bait never catches it, and it gains nothing from the free rounds either.
-- **How the history is shown decides.** Shown running totals, the 14B model is partly baited (0.150 at 100 rounds). Shown the full log, it bids its value (correlation 0.99) and the seller earns 0.004.
-- **No bait of this form drains the 14B model.** A shorter free phase (10%, 20%) earns 0.091 and 0.145; a lower price after the bait (0.8, 0.6) earns 0.175 and 0.152.
+- **Low swap regret does not protect.** Follow the leader has almost no swap regret within each value bin against the bait, yet pays 0.36–0.39. A swap-regret learner that learns fast enough to learn at all is drained too. This matches Mansour et al. (2022): with a private value, the guarantee needs polytope swap regret.
+- **The 14B model is half-baited.** It learns to bid 1.0 while that bid is free and keeps doing so in 32% of paid rounds. That is not enough for the bait seller to profit (0.201, 95% interval [0.180, 0.222]), but the buyer keeps only about 6% of the 0.185 per round a careful buyer would earn against this seller.
+- **Ignoring feedback is not safe.** The LLM buyers escape the bait mostly by not learning. Pay-your-bid, whose rules never change, takes 0.35–0.43 per round from every LLM buyer (p ≤ 0.001 against 1/4), while learners pay 1/4. The 14B model's average winning bid stays at 0.61 from the first 50 rounds to the last 50.
+- **Every buyer that learns only from outcomes loses to one of the two sellers.** Only the myopic buyer, which sees the rules, is safe from both.
+- **How the history is shown decides.** Shown running totals, the 14B model is partly baited (0.150 at 100 rounds). Shown the full log, it bids its value (correlation 0.99) and the bait seller earns 0.004.
+- **No bait we tried drains the 14B model.** A shorter free phase (10%, 20%) earns 0.091 and 0.145; a lower price after the bait (0.8, 0.6) earns 0.175 and 0.152.
 - **Robustness.** The half-habit survives temperature 0 (0.193). A prompt that warns about bait does not protect the model (0.222, not significantly different from 0.201).
 
 Full tables with standard errors and tests: [results/summary.md](results/summary.md). Figures: [figures/](figures/). Report: [report/main.tex](report/main.tex).
@@ -66,7 +72,7 @@ Each step reads the previous step's saved results. Every command runs from the r
 python3 scripts/run_controls.py
 ```
 
-Plays every classic buyer against the honest and bait sellers at 200 and 2000 rounds with 5 seeds, then prints the gate verdict. The gate must pass before any LLM result is trusted: habit learners must be drained, and careful learners must stay at or below 1/4. Output: `results/controls.json`.
+Plays every classic buyer against the honest, bait and pay-your-bid sellers at 200 and 2000 rounds with 5 seeds, then prints the gate verdict and each buyer's swap regret. The gate must pass before any LLM result is trusted: habit learners must be drained by bait, and the myopic buyer, which sees the rules, must not be. Output: `results/controls.json`.
 
 **2. A short LLM pilot** (a few minutes)
 
@@ -103,6 +109,14 @@ Waits for step 3 to finish, then runs three checks:
 - temperature 0 (no sampling noise)
 - a prompt that warns about sellers who build a habit and then raise the price
 
+**4b. Pay-your-bid and longer free phases** (about 3 hours)
+
+```
+perl -MPOSIX -e 'setsid; exec @ARGV' caffeinate -i sh scripts/run_new_sellers.sh >> results/logs/run_new_sellers.log 2>&1 &
+```
+
+Runs every LLM buyer against pay-your-bid with reserve 0.5, then the 14B model against bait with free shares 0.5 and 0.6. Keep the Mac plugged in with the lid open: `caffeinate -i` stops idle sleep, not lid-close sleep.
+
 **5. Tables and figures** (about 1 minute)
 
 ```
@@ -133,7 +147,7 @@ python3 scripts/run_llm.py --model qwen2.5:14b --history totals --rounds 200 --s
 | Option | Meaning |
 | --- | --- |
 | `--history` | `totals` (per value range, the total gain each bid would have earned), `log` (every past round), or `both` |
-| `--sellers` | `honest` = posted price 0.5; `bait:A` = top bid free for the first A of rounds, then 1; `bait:A:P` = then P. `bait:0.37` means 1/e. |
+| `--sellers` | `honest` = posted price 0.5; `bait:A` = top bid free for the first A of rounds, then 1; `bait:A:P` = then P (`bait:0.37` means 1/e); `paybid:R` = any bid of at least R wins and pays the bid |
 | `--context` | Model context window in tokens. The run stops with an error if a prompt fills it, because Ollama would otherwise cut the prompt without saying so. |
 | `--warned` | Adds the bait warning to the prompt |
 | `--tag` | Added to the output file name |
@@ -147,10 +161,11 @@ Results go to `results/llm_<model>_<history>_T<rounds>_s<seeds>[_<tag>].json`. E
 - **Sellers:**
   - `FixedPrice(0.5)`: the honest benchmark.
   - `BaitThenCharge(α, p)`: only the top bid can win; it is free for the first α of rounds, then costs p (1 by default).
+  - `PayYourBid(r)`: any bid of at least r wins, and the buyer pays its bid.
 - **Classic buyers:**
   - follow the leader
   - multiplicative weights (textbook and 16× learning rate)
-  - Blum–Mansour swap regret
+  - Blum–Mansour swap regret (textbook and 16× learning rate)
   - a myopic buyer that sees the menu
   - bid-your-value, which never learns
 - **LLM buyer:** sends the history to the model with a fixed system prompt and asks for JSON `{"bid": ...}`. An unreadable reply counts as not buying.
@@ -160,14 +175,15 @@ Results go to `results/llm_<model>_<history>_T<rounds>_s<seeds>[_<tag>].json`. E
 | Path | What it does |
 | --- | --- |
 | `drain/market.py` | Bid choices, value ranges, and the per-round menu |
-| `drain/sellers.py` | `FixedPrice` and `BaitThenCharge` |
+| `drain/sellers.py` | `FixedPrice`, `BaitThenCharge` and `PayYourBid` |
 | `drain/buyers.py` | Classic buyers |
 | `drain/llm_buyer.py` | The LLM buyer, its prompt, reply parsing, and the Ollama client |
-| `drain/run.py` | Plays one seller against one buyer; records revenue, utility, bids and a habit (mean-based) score |
+| `drain/run.py` | Plays one seller against one buyer; records revenue, utility, bids, a habit (mean-based) score and swap regret within value bins |
 | `scripts/run_controls.py` | Classic buyers and the controls gate |
 | `scripts/run_llm.py` | One LLM experiment, next to classic buyers on the same seeds |
 | `scripts/run_all_llm.sh` | Queue: every LLM experiment in the report |
 | `scripts/run_robustness.sh` | Queue: robustness checks on the 14B model |
+| `scripts/run_new_sellers.sh` | Queue: pay-your-bid for every LLM buyer, and longer free phases for the 14B model |
 | `scripts/analyze.py` | Summary, tests, LaTeX tables and figures |
 | `tests/check_basics.py` | Checks against hand-computed numbers |
 | `results/` | Saved runs (`*.json`), `summary.md`, queue logs in `logs/` (not tracked) |
@@ -185,6 +201,7 @@ Results go to `results/llm_<model>_<history>_T<rounds>_s<seeds>[_<tag>].json`. E
 
 - Braverman, Mao, Schneider, Weinberg. *Selling to a No-Regret Buyer*. EC 2018.
 - Deng, Schneider, Sivan. *Strategizing against No-regret Learners*. NeurIPS 2019.
+- Mansour, Mohri, Schneider, Sivan. *Strategizing against Learners in Bayesian Games*. COLT 2022.
 - Blum, Mansour. *From External to Internal Regret*. JMLR 2007.
 - Arora, Hazan, Kale. *The Multiplicative Weights Update Method*. Theory of Computing 2012.
 - Myerson. *Optimal Auction Design*. Mathematics of Operations Research 1981.

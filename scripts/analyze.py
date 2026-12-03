@@ -462,7 +462,9 @@ def figure_bait_sweep(sweep, out):
     ax.plot(grid, grid * np.log(1 / grid), color=MUTED, linestyle=":", linewidth=1)
     ax.text(0.40, 0.41, "dotted: theory for follow the leader", fontsize=8, color=MUTED)
     ax.axhline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
-    ax.text(0.64, MYERSON + 0.006, "best honest 1/4", fontsize=8, color=TEXT, ha="right")
+    # in the right-hand label column, between the MWU and swap-regret labels
+    ax.text(0.612, MYERSON, "best honest 1/4", fontsize=8, color=TEXT, va="center",
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 1})
     ax.set_xlim(0, 0.65)
     ax.set_ylim(0, 0.45)
     ax.yaxis.grid(True, color=GRID, linewidth=0.8)

@@ -9,7 +9,9 @@ Last updated: 2026-12-02.
 **Question.** A seller faces a buyer who learns from past rounds. Can the seller shape what the buyer learns and earn more than any honest price? Theory gives two answers:
 
 - **Mean-based ("habit") learners** can be drained. Examples: follow the leader, multiplicative weights. Source: Braverman et al. 2018.
-- **No-swap-regret learners** are protected; the seller is capped at the honest benchmark. Source: Deng, Schneider and Sivan 2019.
+- **No-swap-regret learners** are protected in ordinary games (Deng, Schneider and Sivan 2019). With a private value this fails: a learner with no swap regret for each value can still be drained, and the guarantee needs polytope swap regret (Mansour, Mohri, Schneider and Sivan 2022). Our bait is a concrete case: follow the leader has almost no per-value swap regret and still pays 0.36.
+
+We use two sellers that exploit opposite weaknesses: **bait-then-charge** drains buyers that learn a habit, and **pay-your-bid** (reserve 0.5, pay the bid) drains buyers that do not learn.
 
 We ask where language-model buyers fall.
 
@@ -74,10 +76,11 @@ We ask where language-model buyers fall.
 | S7 | Robustness: lower charge, temperature 0, warned prompt | Done |
 | S8 | Refresh analysis, tables and figures | Done (includes `report/table_robust.tex`) |
 | S9 | Fill the report placeholders | Done except team names and the AI tool statement (owner) |
-| S10 | Update the talk deck | After S8 |
+| S10 | Update the talk deck | Done (version 14: swap-regret fix, pay-your-bid slide); sweep slide waits for S14 |
 | S11 | Talk preparation | Before 2026-12-03 |
 | S12 | Hosted model as an extra LLM buyer | After S8–S11 (owner's decision) |
 | S13 | Final report polish and submission | Before 2026-12-17 |
+| S14 | Pay-your-bid for every LLM buyer; 14B bait at α = 0.5, 0.6 (`scripts/run_new_sellers.sh`) | 7B and 14B totals done; 14B log and α = 0.5, 0.6 running |
 
 ## 5. Steps
 
@@ -97,12 +100,15 @@ Key numbers (T = 200, 5 seeds; full tables in `results/summary.md`):
 
 Findings so far:
 
-- **F1.** The classic learners match theory. Follow the leader pays 0.385 against a prediction of 0.368, and the bait-length sweep follows α ln(1/α). Swap regret is protected.
+- **F1.** The classic learners match theory. Follow the leader pays 0.385 against a prediction of 0.368, and the bait-length sweep follows α ln(1/α). The textbook swap-regret learner pays only 0.063 because at these horizons it bids almost at random (utility 0.010 at the honest price). With a 16× rate it learns and is drained (0.324 at T = 2000, swap regret 0.020 per round).
 - **F2.** The 14B model is half-baited. It bids 1.0 in about half the free rounds and in 32% of paid rounds. The seller does not profit (p = 0.003 against 1/4). The buyer keeps about 6% of the 0.185 a careful buyer would earn, and its habit score is 0.62 (follow the leader 1.00, swap regret 0.35).
 - **F3.** The 7B model ignores feedback. Bid–value correlation is 0.92–0.97, it rarely takes the free bid, and its revenue matches bid-your-value.
 - **F4 (S5).** No bait length drains the 14B model. Revenue at α = 0.1, 0.2, 1/e is 0.091, 0.145, 0.201. At each length it bids 1.0 after the bait about a third to a half as often as follow the leader (0.10 vs 0.28, 0.18 vs 0.41, 0.32 vs 0.61), so it behaves like a diluted follow the leader.
 - **F5 (S6).** The history format decides whether the 14B model learns. At T = 100 with totals, bait revenue is 0.150 (top bid in 29% of free and 24% of paid rounds). With the full log it bids its value (correlation 0.99), takes the free top bid in 1% of rounds, and bait revenue is 0.004. The log does not make it careful; it makes it ignore feedback, like the 7B model.
 - **F6 (S7).** Lower charge after the bait: 0.8 → 0.175, 0.6 → 0.152 (full price 0.201 is best for the seller). Temperature 0: 0.193, top bid in 31% of paid rounds (32% at 0.7), so the half-habit is not sampling noise. Warned prompt: 0.222 (higher in 4 of 5 seeds, paired p = 0.16) and utility −0.001, so the warning does not protect it.
+
+- **F7 (S14).** Pay-your-bid takes 0.351 (7B totals), 0.428 (7B log) and 0.369 (14B totals) per round, p ≤ 0.001 against 1/4; learners pay about 1/4 and bid-your-value 0.402. The 14B model's average winning bid is 0.61 in the first and last 50 rounds: it never learns to bid the reserve. Every buyer that learns only from outcomes loses to one of the two sellers; only the myopic buyer is safe from both.
+- **F8.** Measured swap regret within value bins against bait (per round): follow the leader 0.003 at T = 2000 (0.039 at 200), fast swap regret 0.020, LLMs 0.07–0.09. For LLM files saved before this was recorded, `analyze.py` rebuilds it by replaying the seed and checks the replay against the saved revenue.
 
 ### S5–S6. Main LLM queue (running)
 
