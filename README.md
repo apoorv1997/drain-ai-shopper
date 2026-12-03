@@ -2,7 +2,7 @@
 
 CS598 Economics and Computation (Rutgers) research project.
 
-A seller sells one item per round to a buyer who learns from past rounds. The seller can change its rules every round. Can it shape what the buyer learns and earn more than any honest price would? Theory says yes against "habit" (mean-based) learners and no against careful (no-swap-regret) learners. We test where language-model buyers fall.
+A seller sells one item per round to a buyer who learns from past rounds. The seller can change its rules every round. Can it shape what the buyer learns and earn more than any honest price would? Theory says yes against "habit" (mean-based) learners. Because the buyer's value is private, even a learner with no swap regret for each value is not safe; the guarantee needs the stronger polytope swap regret (Mansour et al. 2022). We test where language-model buyers fall, using two sellers that exploit opposite weaknesses: one baits buyers that learn, the other charges buyers that do not.
 
 Benchmarks for one buyer whose value is uniform on [0, 1]:
 

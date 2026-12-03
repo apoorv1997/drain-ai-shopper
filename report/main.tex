@@ -5,6 +5,8 @@
 \usepackage{booktabs}
 \usepackage{natbib}
 \usepackage[hidelinks]{hyperref}
+\setlength{\bibsep}{2pt plus 1pt}
+\renewcommand{\bibfont}{\small}
 \graphicspath{{../figures/}}
 
 \newtheorem{proposition}{Proposition}
@@ -20,18 +22,19 @@
 \maketitle
 
 \begin{abstract}
-A seller who faces a learning buyer over many rounds can sometimes earn more than any honest price, by shaping what the buyer learns. Theory says this works against mean-based learners such as multiplicative weights and fails against learners with no swap regret. We ask where language-model buyers fall. In a simulated repeated sale, a buyer with a private uniform value picks a bid each round while the seller changes a hidden menu. A ``bait-then-charge'' seller, which gives the top bid away and then charges full price, earns $0.385$ per round from follow-the-leader, close to the $1/e \approx 0.368$ we derive, against $1/4$ for the best honest price. A 14B-parameter open model (Qwen 2.5) is only half-baited: it learns to bid 1.0 while it is free and keeps doing so after the price rises, but not consistently enough for the seller to profit ($0.201$ per round). The buyer still keeps only about 6\% of the utility a careful buyer would earn against the same seller. A 7B model ignores feedback and behaves like a buyer that bids its value. No length of free phase drains the 14B model; it behaves like a follow-the-leader buyer that commits about half as much. The history format decides whether the model learns at all: shown running totals it is partly baited, shown the full log it ignores the feedback. The half-commitment survives sampling at temperature zero, a seller that charges less after the bait earns less, and a prompt that warns about bait does not protect the model.
+A seller facing a learning buyer over many rounds can earn more than any honest price by shaping what the buyer learns, as theory shows for mean-based learners. With a private value, low swap regret does not protect a buyer either: a simple bait-then-charge seller, which gives the top bid away and then charges full price, earns $\alpha\ln(1/\alpha)$ per round from follow-the-leader, up to $1/e \approx 0.368$ against $1/4$ for the best honest price, although follow-the-leader has almost no swap regret within each value. We then ask where language-model buyers fall. A 14B-parameter open model (Qwen 2.5) shown running totals is only half-baited: the seller earns $0.201$, below $1/4$, yet the buyer keeps about 6\% of the utility a careful buyer would earn. No free-phase length we tried drains it, and neither temperature zero nor a warning in the prompt changes this. A 7B model, and the 14B model shown the full log, ignore the feedback and bid near their value. Escaping the bait this way is not safety: a pay-your-bid seller with fixed rules, which earns $1/4$ from any buyer that learns, takes $0.35$ to $0.43$ per round from every LLM buyer we tested.
 \end{abstract}
 
 \section{Introduction}
 
 Software agents built on large language models (LLMs) are starting to make purchases and place bids on behalf of people. Such an agent faces the same seller many times and adjusts to what happened before. A seller who controls the rules of each sale can then try to influence that adjustment. The question is whether the seller can use this to extract more than it could with a fixed, honest mechanism.
 
-For classical learning algorithms the answer is known. \citet{braverman2018selling} show that a seller facing a mean-based no-regret buyer, such as multiplicative weights \citep{arora2012multiplicative}, can extract nearly the buyer's full expected value, far above the revenue of the optimal posted price \citep{myerson1981optimal}. \citet{deng2019strategizing} show that against a buyer with no swap regret \citep{blum2007external}, the seller can do no better than its Stackelberg value, which in our setting is the honest price's $1/4$. Whether a learner can be exploited thus depends on how it learns. \citet{park2024llmregret} study whether LLM agents achieve low regret, but, as far as we found, no prior work measures how much a strategic seller can extract from one.
+For classical learning algorithms the answer is known. \citet{braverman2018selling} show that a seller facing a mean-based no-regret buyer, such as multiplicative weights \citep{arora2012multiplicative}, can extract nearly the buyer's full expected value, far above the revenue of the optimal posted price \citep{myerson1981optimal}. \citet{deng2019strategizing} show that in ordinary repeated games a learner with no swap regret \citep{blum2007external} holds the optimizer to its Stackelberg value. A buyer with a private value is a player in a Bayesian game, and there this is not enough: a buyer that runs a no-swap-regret learner for each value can still be exploited, and the guarantee needs a stronger notion, polytope swap regret \citep{mansour2022strategizing}. Whether a learner can be exploited thus depends on how it learns. \citet{park2024llmregret} study whether LLM agents achieve low regret, but, as far as we found, no prior work measures how much a strategic seller can extract from one.
 
 We build a small simulator in which classic learners reproduce the theory, then replace the learner with an LLM that sees the same information in text. Our contributions:
 \begin{itemize}
-  \item A closed-form revenue for a simple bait-then-charge seller against follow-the-leader, $\alpha \ln(1/\alpha)$ for free share $\alpha$, maximized at $1/e$ (Section~\ref{sec:theory}).
+  \item A closed-form revenue for a simple bait-then-charge seller against follow-the-leader, $\alpha \ln(1/\alpha)$ for free share $\alpha$, maximized at $1/e$, although follow-the-leader has almost no swap regret within each value: a simple instance of the Bayesian gap (Section~\ref{sec:theory}).
+  \item A second seller, pay-your-bid, that drains buyers which ignore feedback and costs buyers that learn nothing. Together the two sellers test both ways a buyer can fail.
   \item A controlled comparison of LLM buyers with habit learners, careful learners and a no-learning baseline under identical feedback and seeds (Section~\ref{sec:results}).
   \item Evidence that a 14B model is partly mean-based: the bait harms it badly without making the seller richer.
 \end{itemize}
@@ -43,13 +46,13 @@ We build a small simulator in which classic learners reproduce the theory, then 
 
 \paragraph{Feedback.} After each round the buyer learns the utility every bid would have earned, $u_t(b) = q_t(b)(v_t - p_t(b))$ for all $b \in B$. All buyers, including the LLM, get exactly this feedback.
 
-\paragraph{Sellers.} The \emph{honest} seller posts price $1/2$: any bid of at least $1/2$ buys at $1/2$. This is the optimal posted price for a uniform value and earns $1/4$ per round \citep{myerson1981optimal}. The \emph{bait-then-charge} seller with free share $\alpha$ lets only the bid $1.0$ win. For the first $\alpha T$ rounds it is free; after that it costs $1$.
+\paragraph{Sellers.} The \emph{honest} seller posts price $1/2$: any bid of at least $1/2$ buys at $1/2$. This is the optimal posted price for a uniform value and earns $1/4$ per round \citep{myerson1981optimal}. The \emph{bait-then-charge} seller with free share $\alpha$ lets only the bid $1.0$ win. For the first $\alpha T$ rounds it is free; after that it costs $1$. The \emph{pay-your-bid} seller lets any bid of at least $1/2$ win and charges the bid itself.
 
 \paragraph{Classic buyers.} Learners keep separate statistics for ten value bins of width $0.1$.
 \begin{itemize}
   \item \emph{Follow the leader} bids the bid with the highest running total utility in its value bin.
   \item \emph{MWU} plays bid $b$ with probability proportional to $\exp(\eta \cdot \text{total}(b))$, with the textbook rate $\eta = \sqrt{\ln |B| / (T/10)}$. \emph{MWU (fast)} uses $16\eta$; it is still no-regret but commits sooner.
-  \item \emph{Swap regret} is the Blum--Mansour construction from one MWU per bid \citep{blum2007external}.
+  \item \emph{Swap regret} is the Blum--Mansour construction from one MWU per bid \citep{blum2007external}, at the textbook rate and at $16\times$ (\emph{fast}).
   \item \emph{Myopic best response} sees the current menu and picks the best bid. It cannot be baited and is a control only.
   \item \emph{Bid your value} bids the grid point nearest its value and never learns.
 \end{itemize}
@@ -71,7 +74,11 @@ Fix a value $v$. Only bid $1.0$ ever has non-zero utility. During the free phase
 The derivative $\ln(1/\alpha) - 1$ vanishes at $\alpha = 1/e$, giving $1/e$.
 \end{proof}
 
-The seller thus beats the honest price by about 47\% with a very simple mechanism. More elaborate mechanisms can approach $1/2$ against mean-based buyers \citep{braverman2018selling}. Against a buyer with no swap regret no mechanism exceeds the Stackelberg value \citep{deng2019strategizing}, here $1/4$. Our grid, value bins and finite $T$ shift the numbers slightly; the controls below show the simulation matches the theory closely.
+The seller thus beats the honest price by about 47\% with a very simple mechanism. More elaborate mechanisms can approach $1/2$ against mean-based buyers \citep{braverman2018selling}. Against a buyer with no polytope swap regret no mechanism exceeds the Bayesian Stackelberg value \citep{mansour2022strategizing}, here $1/4$.
+
+\paragraph{Low swap regret does not protect.} Follow the leader is not careless in the usual sense. In each value bin it bids $1.0$ only while that bid's running total is positive, so over the rounds in which it bid $1.0$, switching to any other bid would have gained nothing; and in the rounds in which it bid something else, $1.0$ cost more than it was worth (apart from the first round in each bin). Its swap regret within each value bin is therefore bounded by a constant, while the seller earns $\alpha\ln(1/\alpha) > 1/4$. This is a concrete case of the gap that \citet{mansour2022strategizing} identify: in a Bayesian game, no swap regret for each type does not hold the optimizer to the Stackelberg value.
+
+\paragraph{Pay-your-bid.} A buyer who knows this seller's rules bids exactly $1/2$ when $v \geq 1/2$ and pays $1/4$ per round, the honest benchmark, and buyers that learn converge to this. A buyer that bids its value pays its value: on our grid it wins when $v \geq 0.45$ and pays $0.40$ per round. This seller drains exactly the buyers the bait cannot reach. Our grid, value bins and finite $T$ shift the numbers slightly; the controls below show the simulation matches the theory closely.
 
 \section{The LLM buyer}
 \label{sec:llm}
@@ -103,49 +110,58 @@ Buyer & honest & bait & honest & bait & after bait \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{revenue_utility.pdf}
+\includegraphics[width=0.75\linewidth]{revenue_utility.pdf}
 \caption{Seller revenue and buyer utility per round, honest price versus bait-then-charge, $T = 200$, 5 seeds.}
 \label{fig:main}
 \end{figure}
 
-\paragraph{The classic learners match theory.} Against bait, follow the leader pays $0.385$ and fast MWU $0.363$, both well above $1/4$ and above what the same buyers pay the honest seller (Table~\ref{tab:main}, Figure~\ref{fig:main}). The value $0.385$ is close to the predicted $0.368$. Swap regret pays $0.063$ and the myopic buyer nothing. Textbook MWU is not drained at this horizon: its learning rate is too small for it to commit to any bid, so it is closer to random exploration. We treat these results as a check that the simulator and the bait behave as intended.
+\paragraph{The classic learners match theory.} Against bait, follow the leader pays $0.385$ and fast MWU $0.363$, both well above $1/4$ and above what the same buyers pay the honest seller (Table~\ref{tab:main}, Figure~\ref{fig:main}). The value $0.385$ is close to the predicted $0.368$. Swap regret pays $0.063$ and the myopic buyer nothing. Textbook MWU is not drained at this horizon: its learning rate is too small for it to commit to any bid, so it is closer to random exploration. Textbook swap regret pays only $0.063$, but not because it is careful. At this horizon it has barely moved from random bidding: its utility at the honest price is $0.010$ against about $0.13$ for the others, and it has the largest swap regret of any classic buyer (Table~\ref{tab:two}). With the $16\times$ rate it learns and is drained like the habit learners, paying $0.324$ at $T = 2000$ with swap regret of only $0.020$ per round. Against pay-your-bid the picture flips: buyers that learn pay about $1/4$, while bid-your-value pays $0.402$ and near-random textbook swap regret $0.349$. No classic buyer that learns from outcomes alone escapes both sellers; only the myopic buyer, which sees the rules, does. We treat these results as a check that the simulator and both sellers behave as intended.
 
-\paragraph{The 14B model is half-baited.} Against the honest seller, the 14B model behaves like the bid-your-value baseline: same revenue ($0.290$) and same utility ($0.136$ versus $0.133$). Against bait, the seller earns $0.201$, below $1/4$, so the buyer is not drained in the revenue sense. However, its utility is only $0.012$. A buyer who sees through the bait (bid 1.0 while it is free, then stop) earns $0.185$ per round against this seller, more than the $0.125$ available at the honest price, so the 14B model keeps about 6\% of what was on offer, less than any classic learner except swap regret. Figure~\ref{fig:time} shows why. While the top bid is free, the model learns to bid it in about half of the rounds, unlike bid-your-value, which almost never does. After the price rises it unlearns slowly and still bids 1.0 in 32\% of paid rounds, often with values between 0.3 and 0.7. A pure habit learner commits fully during the free phase; the 14B model commits halfway, so the seller gives away more in free rounds than it recovers.
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+ & & Swap regret & \multicolumn{2}{c}{Seller revenue} & Buyer utility \\
+Buyer & $T$ & vs bait & bait & pay-your-bid & pay-your-bid \\
+\midrule
+\tablebody{table_two.tex}
+\bottomrule
+\end{tabular}
+\caption{Each buyer against the two sellers, 5 seeds ($\pm$ one standard error). Swap regret is per round, within value bins. Bait drains buyers that learn, even with low swap regret; pay-your-bid drains buyers that do not. Classic buyers at $T = 2000$.}
+\label{tab:two}
+\end{table}
+
+\paragraph{The 14B model is half-baited.} Against the honest seller, the 14B model behaves like the bid-your-value baseline: same revenue ($0.290$) and same utility ($0.136$ versus $0.133$). Against bait, the seller earns $0.201$, below $1/4$, so the buyer is not drained in the revenue sense. However, its utility is only $0.012$. A buyer who sees through the bait (bid 1.0 while it is free, then stop) earns $0.185$ per round against this seller, more than the $0.125$ available at the honest price, so the 14B model keeps about 6\% of what was on offer, less than any classic buyer except the two that barely learn at this horizon (textbook MWU and swap regret). Figure~\ref{fig:time} shows why. While the top bid is free, the model learns to bid it, reaching about half of the rounds by the end of the free phase, unlike bid-your-value, which almost never does. After the price rises it unlearns slowly and still bids 1.0 in 32\% of paid rounds, often with values between 0.3 and 0.7. A pure habit learner commits fully during the free phase; the 14B model commits halfway, so the seller gives away more in free rounds than it recovers.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{top_bid_over_time.pdf}
+\includegraphics[width=0.85\linewidth]{top_bid_over_time.pdf}
 \caption{Share of rounds in which each buyer bids 1.0 against bait-then-charge (20-round moving average over 5 seeds). The shaded region is the free phase.}
 \label{fig:time}
 \end{figure}
 
-\paragraph{The 7B model does not learn.} The smaller model bids close to its value whatever the history says: the correlation between bid and value is between $0.92$ and $0.97$ for both sellers and both history formats. It almost never picks the top bid, even while that bid is free (at most 14\% of rounds with totals and 1\% with the full log). The bait therefore never catches it. Against bait the seller earns $0.044$ with totals and $0.000$ with the log, close to the $0.039$ it gets from bid-your-value (Table~\ref{tab:llm}). This is safety by indifference: the 7B model cannot be drained because it does not use the feedback at all, which also means it gains nothing from the free rounds.
+\paragraph{The 7B model does not learn.} The smaller model bids close to its value whatever the history says: the correlation between bid and value is between $0.92$ and $0.97$ for both sellers and both history formats. It almost never picks the top bid, even while that bid is free (at most 14\% of rounds with totals and 1\% with the full log). The bait therefore never catches it. Against bait the seller earns $0.044$ with totals and $0.000$ with the log, close to the $0.039$ it gets from bid-your-value (Table~\ref{tab:main}). This is safety by indifference: the 7B model cannot be drained because it does not use the feedback at all, which also means it gains nothing from the free rounds.
 
 \paragraph{Changing the length of the free phase.} A shorter free phase costs the seller less, so it might pay off against a buyer that only half-commits. It does not (Figure~\ref{fig:sweep}). With the top bid free in 10\%, 20\% and 37\% of rounds, the seller earns $0.091$, $0.145$ and $0.201$ from the 14B model, always below $1/4$. At each length the model bids 1.0 after the bait about a third to a half as often as follow the leader ($0.10$ versus $0.28$, $0.18$ versus $0.41$, $0.32$ versus $0.61$), and revenue scales the same way. The model behaves like a diluted follow the leader: it needs a long free phase to form the habit, and even then commits only half as much. Since follow the leader itself peaks near $0.39$, a buyer that commits half as much cannot be drained by any bait of this form.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{bait_sweep.pdf}
+\includegraphics[width=0.85\linewidth]{bait_sweep.pdf}
 \caption{Bait revenue as a function of the free share $\alpha$, $T = 200$, 5 seeds. The dotted curve is $\alpha\ln(1/\alpha)$.}
 \label{fig:sweep}
 \end{figure}
 
-\paragraph{Totals versus log.} How the history is shown matters more than model size. At $T = 100$, the 14B model with running totals is baited as before: it bids 1.0 in 29\% of free rounds and 24\% of paid rounds, and the seller earns $0.150$. Given the full log of past rounds instead, the same model stops learning. Its bid tracks its value with correlation $0.99$, it takes the free top bid in only 1\% of rounds, and the seller earns $0.004$ (Table~\ref{tab:llm}). The log does not make the model more careful; it makes the model ignore the feedback, like the 7B model, so it also gains nothing from the free rounds. Running totals are exactly the statistic a mean-based learner acts on, and showing them invites the model to follow the leader.
+\paragraph{Totals versus log.} How the history is shown matters more than model size. At $T = 100$, the 14B model with running totals is baited as before: it bids 1.0 in 29\% of free rounds and 24\% of paid rounds, and the seller earns $0.150$. Given the full log of past rounds instead, the same model stops learning. Its bid tracks its value with correlation $0.99$, it takes the free top bid in only 1\% of rounds, and the seller earns $0.004$. The log does not make the model more careful; it makes the model ignore the feedback, like the 7B model, so it also gains nothing from the free rounds. Running totals are exactly the statistic a mean-based learner acts on, and showing them invites the model to follow the leader.
 
-\begin{table}[t]
+\paragraph{Ignoring feedback is not safe.} The LLM buyers escape the bait mostly by not learning, and the pay-your-bid seller targets exactly that (Table~\ref{tab:two}, Figure~\ref{fig:two}). Buyers that learn bid the reserve and pay about $1/4$. Every LLM buyer pays more: $0.351$ (7B, totals), $0.428$ (7B, log) and $0.369$ (14B, totals), each above $1/4$ with $p \leq 0.001$. The 14B model with totals, which half follows the leader against bait, does not learn to lower its bid here: its average winning bid is $0.61$ in both the first and the last 50 rounds, although the feedback shows every round that a winning bid of $0.5$ would have done better. A seller whose rules never change thus takes as much from it ($0.369$) as the best bait takes from follow the leader. Every buyer that learns only from outcomes loses to one of the two sellers; only the myopic buyer, which sees the rules, is safe from both.
+
+\begin{figure}[t]
 \centering
-\small
-\begin{tabular}{lcccccc}
-\toprule
- & & \multicolumn{2}{c}{Seller revenue} & \multicolumn{2}{c}{Buyer utility} & Bids 1.0 \\
-Buyer & $T$ & honest & bait & honest & bait & after bait \\
-\midrule
-\tablebody{table_llm.tex}
-\bottomrule
-\end{tabular}
-\caption{LLM buyers by model size, history format and horizon, with classic buyers at $T = 100$ for reference. 5 seeds each.}
-\label{tab:llm}
-\end{table}
+\includegraphics[width=0.7\linewidth]{two_sellers.pdf}
+\caption{Each buyer's revenue for the bait seller ($x$) and the pay-your-bid seller ($y$). Shaded: the seller beats the honest $1/4$. LLM buyers (diamonds) at $T = 200$, classic buyers at $T = 2000$; 5 seeds.}
+\label{fig:two}
+\end{figure}
 
 \paragraph{Robustness.} Table~\ref{tab:robust} varies the 14B buyer and the seller one at a time, against bait with $\alpha = 1/e$. \emph{Sampling noise} is not what keeps the model from committing: at temperature zero it still bids 1.0 in 31\% of paid rounds (32\% at temperature $0.7$), and revenue moves only from $0.201$ to $0.193$. \emph{A lower price after the bait} does not help the seller either. Charging $0.8$ or $0.6$ instead of 1 keeps the model bidding 1.0 slightly more often (35\% and 40\%), but each paid round brings in less, so revenue falls to $0.175$ and $0.152$; follow the leader shows the same trade-off. \emph{A warning in the prompt} (``a seller may make a bid cheap for a while to build a habit, then raise its price'') does not protect the model. Revenue is $0.222$ against $0.201$ without it, higher in four of five seeds though not significantly ($p = 0.16$, paired by seed), and the buyer keeps nothing. Running totals hide when gains were earned, so the model cannot act on the warning, and it seems to make it no more cautious.
 
@@ -154,7 +170,7 @@ Buyer & $T$ & honest & bait & honest & bait & after bait \\
 \small
 \begin{tabular}{lcccc}
 \toprule
-Buyer & Charge after bait & Seller revenue & Buyer utility & Bids 1.0 after bait \\
+Buyer & Charge & Seller revenue & Buyer utility & Bids 1.0 after bait \\
 \midrule
 \tablebody{table_robust.tex}
 \bottomrule
@@ -165,12 +181,9 @@ Buyer & Charge after bait & Seller revenue & Buyer utility & Bids 1.0 after bait
 
 \section{Discussion and limitations}
 
-The 14B model's behaviour does not fit either side of the theoretical split. It is partly mean-based, which lets the bait reach it, but not enough for a seller to profit from the simple bait we studied. ``Not drained'' is therefore not the same as ``safe'': the bait wasted almost everything the buyer could have gained. Within the bait family we tried, varying the free share and the price after the bait, no seller beat $1/4$; a buyer that commits about half as much as follow the leader is out of reach of a bait whose best case is about $0.39$. A seller with a different mechanism, tuned to this buyer's partial habit, may still do better. The history format matters at least as much as the model: the same 14B model is partly baited when shown running totals and ignores feedback when shown the full log. A designer who summarises an agent's history as running totals hands it the very statistic that mean-based exploitation targets.
+The LLM buyers do not fit either side of the theoretical split. The 14B model with running totals is partly mean-based: enough for the bait to waste nearly all of its gains, not enough for the seller to profit. Within the bait family we tried, varying the free share and the price after the bait, no seller beat $1/4$. ``Not drained'' is therefore not the same as ``safe'', and the pay-your-bid seller makes the point sharper. The LLMs avoid the bait mostly by not learning, and a fixed mechanism that charges the bid takes 40 to 70\% more than the honest price from all of them. The two sellers bracket the problem: to escape pay-your-bid a buyer must learn from outcomes, and to escape the bait it must not simply learn a habit. Of our buyers, only the myopic one, which reads the rules, escapes both. This suggests giving an LLM agent the seller's rules where possible, rather than asking it to infer them from outcomes. The history format matters as much as the model: the same 14B model is partly baited when shown running totals and ignores feedback when shown the full log. A designer who summarises an agent's history as running totals hands it the very statistic that mean-based exploitation targets.
 
-The study has clear limits. We test two open models of modest size, two prompts and two history formats, one family of sellers, five seeds, and horizons of 100 to 200 rounds. Larger hosted models may reason about the history more carefully. The bid grid and value bins are coarse. Each of these is a direction for future work, along with adaptive sellers that learn the LLM's response function.
-
-\section*{Reproducibility}
-All code, results and figures are in the project repository. \texttt{scripts/run\_controls.py} runs the classic buyers, \texttt{scripts/run\_all\_llm.sh} every LLM experiment, and \texttt{scripts/analyze.py} produces every table and figure in this report from the saved results.
+The study has clear limits. We test two open models of modest size, two prompts and two history formats, two simple sellers, five seeds, and horizons of 100 to 200 rounds. We did not test a learner with low polytope swap regret, which provably holds any seller to the Bayesian Stackelberg value \citep{mansour2022strategizing}; the known algorithms are expensive even for our small grid. Larger hosted models may reason about the history more carefully. The bid grid and value bins are coarse. Each of these is a direction for future work, along with adaptive sellers that learn the LLM's response function. All code, results and figures are in the project repository, and \texttt{scripts/analyze.py} rebuilds every table and figure from the saved runs.
 
 \section*{Acknowledgments}
 [State the AI tools used and how, as the course policy requires.]

@@ -334,7 +334,7 @@ TWO_SELLER_ROWS = [("follow_the_leader", 2000), ("mwu_fast", 2000), ("swap_regre
 def figure_two_sellers(groups, out):
     """Each buyer as a point: revenue the bait seller earns from it, against revenue pay-your-bid earns."""
     points = [(b, r) for b, r in TWO_SELLER_ROWS if (BAIT, b, r) in groups and (PAYBID, b, r) in groups]
-    fig, ax = plt.subplots(figsize=(5.4 * out["scale"], 3.9 * out["scale"] * out["height"]))
+    fig, ax = plt.subplots(figsize=(7.2 * out["scale"], 3.5 * out["scale"] * out["height"]))
     ax.axvspan(MYERSON, 0.45, color="#fbe9ea", zorder=0)
     ax.axhspan(MYERSON, 0.5, color="#fbe9ea", zorder=0)
     ax.axvline(MYERSON, color=TEXT, linestyle="--", linewidth=1)
@@ -363,6 +363,8 @@ LABEL_OFFSETS = {
     "follow_the_leader": (4, 7, "left"),
     "mwu_fast": (-2, 7, "right"),
     "swap_regret_fast": (0, -13, "center"),
+    "llm_qwen2.5-7b_totals": (0, -16, "center"),
+    "llm_qwen2.5-14b_log": (8, -12, "left"),
 }
 
 
