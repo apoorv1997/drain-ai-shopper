@@ -13,7 +13,7 @@ Benchmarks for one buyer whose value is uniform on [0, 1]:
 ## For teammates taking over
 
 - **[docs/PLAN.md](docs/PLAN.md)** has the status of every step, the full results, and the rules for this repo (commits, the course AI policy, what not to commit).
-- **One experiment is still running:** the 14B model with the full log against pay-your-bid, and the 14B model against bait with free shares 0.5 and 0.6. PLAN Section 6 says how to check it, restart it, run it on another machine, and what to update when it finishes.
+- **One experiment is unfinished:** the 14B model against bait with free shares 0.5 and 0.6 (2 of 10 runs done). PLAN Section 6 says how to restart it, run it on another machine, and what to update when it finishes.
 - **To add a new seller, buyer or run,** follow the recipe in PLAN Section 7. It lists every place in the code and analysis that needs a change.
 - **Before committing,** run `python3 tests/check_basics.py` and `python3 scripts/analyze.py`, and make sure each changed figure still reads.
 
@@ -32,6 +32,7 @@ LLM buyers at 200 rounds; classic buyers at 200 rounds for the bait columns and 
 | Qwen 2.5 14B, running totals | 0.290 | 0.201 | **0.369** | 0.078 |
 | Qwen 2.5 7B, running totals | 0.286 | 0.044 | **0.351** | 0.074 |
 | Qwen 2.5 7B, full log | 0.307 | 0.000 | **0.428** | 0.089 |
+| Qwen 2.5 14B, full log (100 rounds) | 0.310 | 0.004 | **0.397** | 0.106 |
 
 - **Low swap regret does not protect.** Follow the leader has almost no swap regret within each value bin against the bait, yet pays 0.36–0.39. A swap-regret learner that learns fast enough to learn at all is drained too. This matches Mansour et al. (2022): with a private value, the guarantee needs polytope swap regret.
 - **The 14B model is half-baited.** It learns to bid 1.0 while that bid is free and keeps doing so in 32% of paid rounds. That is not enough for the bait seller to profit (0.201, 95% interval [0.180, 0.222]), but the buyer keeps only about 6% of the 0.185 per round a careful buyer would earn against this seller.
@@ -120,7 +121,7 @@ Waits for step 3 to finish, then runs three checks:
 perl -MPOSIX -e 'setsid; exec @ARGV' caffeinate -i sh scripts/run_new_sellers.sh >> results/logs/run_new_sellers.log 2>&1 &
 ```
 
-Runs every LLM buyer against pay-your-bid with reserve 0.5, then the 14B model against bait with free shares 0.5 and 0.6. The 7B and 14B totals runs are done; the queue skips them and runs only what is missing. Keep the Mac plugged in with the lid open: `caffeinate -i` stops idle sleep, not lid-close sleep.
+Runs every LLM buyer against pay-your-bid with reserve 0.5, then the 14B model against bait with free shares 0.5 and 0.6. Everything except the free-share runs is done; the queue skips saved runs and runs only what is missing. Keep the Mac plugged in with the lid open: `caffeinate -i` stops idle sleep, not lid-close sleep.
 
 **5. Tables and figures** (about 1 minute)
 

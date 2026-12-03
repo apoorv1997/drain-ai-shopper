@@ -8,7 +8,7 @@ This is the single source of truth for what has been done, what is running, and 
 
 Update the status table and the date below whenever a step changes.
 
-Last updated: 2026-12-02, 21:45.
+Last updated: 2026-12-02, 23:00.
 
 ## 1. The project in one page
 
@@ -70,7 +70,7 @@ A buyer who sees through the bait (bids 1.0 while it is free, then stops) earns 
 3. **Course AI policy.** AI tools may help, but generated text cannot be submitted as is. Slide and report text written by an agent is a draft; a team member rewords it. The report's Acknowledgments must state which AI tools were used and how. Do not label blocks as AI-written inside the documents.
 4. **`notes.md`** is a personal lab log, ignored by git. Never commit it.
 5. **Shared machine.** On the owner's Mac, never stop or slow processes that are not part of this project. The queues wait for free memory on their own.
-6. **Partial results.** Commit a result `.json` together with the regenerated `summary.md`, figures and tables, and only once its experiment is complete.
+6. **Partial results.** Commit figures, tables and `summary.md` only from complete experiments. A partly finished result `.json` may be committed so that someone else can resume it; `analyze.py` leaves 14B sweep points out until all 5 seeds have run.
 7. **Code style.**
    - Before writing a file, explain in plain words what it does.
    - Keep comments short and about the code, with no dates or stories.
@@ -90,11 +90,11 @@ A buyer who sees through the bait (bids 1.0 while it is free, then stops) earns 
 | S7 | Robustness: lower charge, temperature 0, warned prompt | Done |
 | S8 | Analysis, tables, figures (`analyze.py`) | Done; rerun after S14 |
 | S9 | Report text | Done except `[Team names]` and the AI tool statement (team) |
-| S10 | Talk deck | Done, version 15 (12 slides). Waits for S14 for the 14B log point and α = 0.5, 0.6. |
+| S10 | Talk deck | Done, version 17 (12 slides), including the 14B log point. The sweep slide waits for α = 0.5, 0.6. |
 | S11 | Talk preparation | Team, before 2026-12-03 |
 | S12 | Hosted model as an extra LLM buyer | Not started; owner's decision, after the talk |
 | S13 | Final report polish and submission | Team, before 2026-12-17 |
-| S14 | Pay-your-bid for every LLM buyer; 14B bait at α = 0.5, 0.6 | Partly done; see Section 6 |
+| S14 | Pay-your-bid for every LLM buyer; 14B bait at α = 0.5, 0.6 | Pay-your-bid done for all four LLM buyers. α = 0.5, 0.6: 2 of 10 runs done, queue stopped; see Section 6 |
 
 ## 5. Results so far
 
@@ -111,7 +111,7 @@ T = 200 and 5 seeds unless noted. The full tables, with standard errors, 95% int
 | Qwen 14B, totals | 0.290 | 0.201 [0.180, 0.222] | **0.369** [0.330, 0.409] | 0.078 | 32% |
 | Qwen 7B, totals | 0.286 | 0.044 | **0.351** | 0.074 | 7% |
 | Qwen 7B, log | 0.307 | 0.000 | **0.428** | 0.089 | 0% |
-| Qwen 14B, log (T = 100) | 0.310 | 0.004 | pending (S14) | 0.106 | 1% |
+| Qwen 14B, log (T = 100) | 0.310 | 0.004 | **0.397** [0.368, 0.425] | 0.106 | 1% |
 
 \* at T = 2000.
 
@@ -137,7 +137,7 @@ T = 200 and 5 seeds unless noted. The full tables, with standard errors, 95% int
   - At temperature 0 it is unchanged: 0.193, with 31% of paid rounds at 1.0.
   - A warning in the prompt does not protect the model: 0.222, paired p = 0.16.
 - **F7. Ignoring feedback is not safe.**
-  - Pay-your-bid takes 0.35–0.43 per round from every LLM buyer (p ≤ 0.001 against 1/4), while learners pay 1/4.
+  - Pay-your-bid takes 0.35–0.43 per round from every LLM buyer (7B totals 0.351, 7B log 0.428, 14B totals 0.369, 14B log 0.397; all p ≤ 0.001 against 1/4), while learners pay 1/4.
   - The 14B model's average winning bid is 0.61 in both the first and the last 50 rounds: it never learns to bid the reserve.
 - **F8. Overall.** Every buyer that learns only from outcomes loses to one of the two sellers. Only the myopic buyer, which reads the rules, is safe from both.
 
@@ -149,8 +149,8 @@ T = 200 and 5 seeds unless noted. The full tables, with standard errors, 95% int
 | --- | --- | --- | --- |
 | 1 | 7B, both formats, 200 rounds, `--sellers paybid:0.5` | `results/llm_qwen2.5-7b_both_T200_s5_paybid.json` | Done |
 | 2 | 14B, totals, 200 rounds, `paybid:0.5` | `results/llm_qwen2.5-14b_totals_T200_s5_paybid.json` | Done |
-| 3 | 14B, log, 100 rounds, context 10240, `paybid:0.5` | `results/llm_qwen2.5-14b_log_T100_s5_paybid.json` | Waiting for 11 GB of free memory |
-| 4 | 14B, totals, 200 rounds, `bait:0.5,bait:0.6`, `--tag bait_sweep` | appended to `results/llm_qwen2.5-14b_totals_T200_s5_bait_sweep.json` | Not started |
+| 3 | 14B, log, 100 rounds, context 10240, `paybid:0.5` | `results/llm_qwen2.5-14b_log_T100_s5_paybid.json` | Done: 0.397 |
+| 4 | 14B, totals, 200 rounds, `bait:0.5,bait:0.6`, `--tag bait_sweep` | appended to `results/llm_qwen2.5-14b_totals_T200_s5_bait_sweep.json` | **To do.** Seeds 0–1 at α = 0.5 are saved (0.19, 0.17); seeds 2–4 at 0.5 and all of 0.6 remain. The queue was stopped on 2026-12-02 at 22:45 because the Mac kept sleeping with thermal warnings (lid closed). |
 
 **Check progress:**
 
@@ -165,12 +165,11 @@ pgrep -fl "run_new_sellers|run_llm.py"
 perl -MPOSIX -e 'setsid; exec @ARGV' caffeinate -i sh scripts/run_new_sellers.sh >> results/logs/run_new_sellers.log 2>&1 &
 ```
 
-Part 3 takes about 25 minutes and part 4 about 70. Keep the Mac plugged in with the lid open, because `caffeinate -i` does not stop lid-close sleep.
+Restarting runs only part 4; parts 1–3 are skipped. It takes about an hour. Keep the Mac plugged in with the lid open, because `caffeinate -i` does not stop lid-close sleep. `analyze.py` leaves a 14B sweep point out until all 5 seeds have run, so a partial file never shows in a table or figure.
 
-**Run it on a different machine** (needs Ollama 0.18+, about 12 GB free memory, and the models pulled): clone, install, then run parts 3 and 4 by hand. The output files have the same names, so copy them back into `results/` and commit them.
+**Run it on a different machine** (needs Ollama 0.18+, about 12 GB free memory, and the models pulled): clone, install, then run part 4 by hand. The output file has the same name and the 2 saved seeds are skipped. Copy it back into `results/` and commit it.
 
 ```
-python3 scripts/run_llm.py --seeds 5 --model qwen2.5:14b --history log --rounds 100 --context 10240 --sellers paybid:0.5 --tag paybid
 python3 scripts/run_llm.py --seeds 5 --model qwen2.5:14b --history totals --rounds 200 --context 4096 --sellers bait:0.5,bait:0.6 --tag bait_sweep
 ```
 
@@ -180,7 +179,7 @@ Different hardware gives the same seeds and prompts, but the model's sampling ca
 
 **How to read the results:**
 
-- **14B log against pay-your-bid.** We expect about 0.40, since this setting bids its value. A result near 1/4 would mean the full log lets the model learn the reserve. That contradicts F5's "ignores feedback" and must be written up.
+- **14B log against pay-your-bid** (done): 0.397, as expected for a buyer that bids its value.
 - **14B bait at α = 0.5 and 0.6.**
   - Revenue = (1 − α) × (share of paid rounds at bid 1.0). Beating 1/4 needs that share above 0.50 at α = 0.5 and above 0.63 at α = 0.6.
   - If the 95% interval is clear of 1/4, the claim "no bait we tried drains it" becomes "a long enough bait drains it". Change the abstract, the sweep paragraph, the deck's sweep slide and takeaway 1.
@@ -193,19 +192,15 @@ Different hardware gives the same seeds and prompts, but the model's sampling ca
    - The "Tests against pay-your-bid" table has a Qwen 14B log row.
    - The bait sweep table has 14B values at 0.50 and 0.60.
 3. Look at the figures:
-   - `figures/two_sellers.png` now has a "Qwen 14B, log" point. If its label overlaps another, adjust `LABEL_OFFSETS` in `analyze.py`.
-   - `figures/bait_sweep.png` now has 14B points at 0.5 and 0.6.
+   - `figures/bait_sweep.png` now has 14B points at 0.5 and 0.6. If a label overlaps, adjust the `nudge` values in `figure_bait_sweep`.
 4. Update the report text (`report/main.tex`):
-   - "Ignoring feedback is not safe" paragraph: add the 14B log number.
-   - Abstract range "0.35 to 0.43": widen if needed.
    - "Changing the length of the free phase" paragraph: add α = 0.5 and 0.6.
-   - Discussion "40 to 70%": recompute as revenue / 0.25 − 1.
 5. Build with `cd report && latexmk -pdf main.tex`. The PDF must stay at 8 pages or fewer; shrink a figure's `width=` if it grows.
 6. Update this file's Section 5 table and F4/F7, and the README results table.
 7. Commit the result files with the regenerated summary, figures and tables, then push.
 8. Deck, owner only:
-   - Upload `figures/slides/bait_sweep.png` and `figures/slides/two_sellers.png` and swap them into the "sweep" and "paybid" slides.
-   - Update the cards: "Free for 10–37%" becomes "Free for 10–60%", and the paybid range.
+   - Upload `figures/slides/bait_sweep.png` and swap it into the "sweep" slide.
+   - Update the first card: "Free for 10–37%" becomes "Free for 10–60%", with the new revenues.
 
 ## 7. Recipe: adding a new test or run
 

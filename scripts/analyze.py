@@ -345,9 +345,10 @@ def figure_two_sellers(groups, out):
         is_llm = buyer.startswith("llm_")
         ax.scatter(x, y, s=55 if is_llm else 30, color=BAIT_COLOR if is_llm else MUTED, zorder=3,
                    marker="D" if is_llm else "o")
-        dx, dy, align = LABEL_OFFSETS.get(buyer, (6, 3, "left"))
+        dx, dy, align, *leader = LABEL_OFFSETS.get(buyer, (6, 3, "left"))
+        arrow = {"arrowstyle": "-", "color": MUTED, "linewidth": 0.6} if leader else None
         ax.annotate(NAMES[buyer], (x, y), xytext=(dx, dy), textcoords="offset points", ha=align,
-                    fontsize=7.5, color=TEXT)
+                    va="center" if leader else "baseline", fontsize=7.5, color=TEXT, arrowprops=arrow)
     ax.text(0.44, 0.16, "drained by bait", ha="right", fontsize=8, color=BAIT_COLOR)
     ax.text(0.008, 0.49, "drained by pay-your-bid", va="top", fontsize=8, color=BAIT_COLOR)
     ax.set_xlim(-0.01, 0.45)
@@ -358,13 +359,14 @@ def figure_two_sellers(groups, out):
     save(fig, "two_sellers", out)
 
 
-# label positions in points, so labels of nearby buyers do not overlap
+# label positions in points, so labels of nearby buyers do not overlap; a fourth entry draws a leader line
 LABEL_OFFSETS = {
     "follow_the_leader": (4, 7, "left"),
     "mwu_fast": (-2, 7, "right"),
     "swap_regret_fast": (0, -13, "center"),
     "llm_qwen2.5-7b_totals": (0, -16, "center"),
-    "llm_qwen2.5-14b_log": (8, -12, "left"),
+    "llm_qwen2.5-14b_log": (48, -7, "left", "leader"),
+    "swap_regret": (8, -6, "left"),
 }
 
 
@@ -438,7 +440,9 @@ def bait_sweep(groups, rounds=200, seeds=range(5)):
     for share in shares:
         name = BAIT if share == 0.37 else f"bait_then_charge_{share:.2f}"
         runs = groups.get((name, llm, rounds))
-        revenue[llm].append(mean_se([r["revenue_per_round"] for r in runs]) if runs else None)
+        # a point is shown only once every seed has run
+        complete = runs is not None and len(runs) >= len(seeds)
+        revenue[llm].append(mean_se([r["revenue_per_round"] for r in runs]) if complete else None)
     return {"shares": shares, "buyers": [c.name for c in classic] + [llm], "revenue": revenue}
 
 
