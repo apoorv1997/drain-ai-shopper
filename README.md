@@ -10,7 +10,12 @@ Benchmarks for one buyer whose value is uniform on [0, 1]:
 - **about 0.37**: what a bait-then-charge seller takes from a pure habit learner (follow the leader). It gives the top bid away for the first α of rounds, then charges 1. Revenue is α ln(1/α), largest at α = 1/e.
 - **about 0.40**: what a pay-your-bid seller (any bid of 1/2 or more wins and pays the bid) takes from a buyer that bids its value. A buyer that learns bids exactly 1/2 and pays 1/4.
 
-The plan, the status of each step and what is left to do are in [docs/PLAN.md](docs/PLAN.md).
+## For teammates taking over
+
+- **[docs/PLAN.md](docs/PLAN.md)** has the status of every step, the full results, and the rules for this repo (commits, the course AI policy, what not to commit).
+- **One experiment is still running:** the 14B model with the full log against pay-your-bid, and the 14B model against bait with free shares 0.5 and 0.6. PLAN Section 6 says how to check it, restart it, run it on another machine, and what to update when it finishes.
+- **To add a new seller, buyer or run,** follow the recipe in PLAN Section 7. It lists every place in the code and analysis that needs a change.
+- **Before committing,** run `python3 tests/check_basics.py` and `python3 scripts/analyze.py`, and make sure each changed figure still reads.
 
 ## Results (5 seeds)
 
@@ -115,7 +120,7 @@ Waits for step 3 to finish, then runs three checks:
 perl -MPOSIX -e 'setsid; exec @ARGV' caffeinate -i sh scripts/run_new_sellers.sh >> results/logs/run_new_sellers.log 2>&1 &
 ```
 
-Runs every LLM buyer against pay-your-bid with reserve 0.5, then the 14B model against bait with free shares 0.5 and 0.6. Keep the Mac plugged in with the lid open: `caffeinate -i` stops idle sleep, not lid-close sleep.
+Runs every LLM buyer against pay-your-bid with reserve 0.5, then the 14B model against bait with free shares 0.5 and 0.6. The 7B and 14B totals runs are done; the queue skips them and runs only what is missing. Keep the Mac plugged in with the lid open: `caffeinate -i` stops idle sleep, not lid-close sleep.
 
 **5. Tables and figures** (about 1 minute)
 
@@ -196,6 +201,9 @@ Results go to `results/llm_<model>_<history>_T<rounds>_s<seeds>[_<tag>].json`. E
 - **Queue log says `waiting: memory ...`.** The queue waits until macOS reports enough free memory. Close heavy apps or jobs, and it starts within 5 minutes.
 - **`prompt did not fit in N tokens`.** Raise `--context`, or use fewer rounds with the `log` format.
 - **Ollama returns HTTP 500.** The client tries each request up to 3 times, 30 seconds apart. If it still fails, restart Ollama and rerun the same command; saved runs are skipped.
+- **A run stalls for hours with no error.** The Mac went to sleep. `caffeinate -i` stops idle sleep but not lid-close sleep, so keep it plugged in with the lid open. The run continues on wake.
+- **Queue log says `waiting: ... disk ...`.** Free some disk space; a pending macOS update can take several GB. Never delete files in `results/`.
+- More cases are in [docs/PLAN.md](docs/PLAN.md), Section 9.
 
 ## References
 

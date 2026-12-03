@@ -1,47 +1,60 @@
 # Project plan and handoff
 
-This document is the single source of truth for what has been done and what is left. It is written so that a person or an AI agent can pick up the work without other context. Work through Section 5 in order. Each step lists its inputs, the commands to run, the expected outputs, and a "done when" check. Update the **Status** fields and the date below as steps finish.
+This is the single source of truth for what has been done, what is running, and what is left. It is written so that a teammate, or an AI agent, can take over without other context.
 
-Last updated: 2026-12-02.
+- Section 4 lists every step and its status.
+- Section 6 covers the one step still running (S14).
+- Section 7 is a recipe for adding any new test or run.
+
+Update the status table and the date below whenever a step changes.
+
+Last updated: 2026-12-02, 21:45.
 
 ## 1. The project in one page
 
-**Question.** A seller faces a buyer who learns from past rounds. Can the seller shape what the buyer learns and earn more than any honest price? Theory gives two answers:
+**Question.** A seller faces a buyer who learns from past rounds. Can the seller shape what the buyer learns and earn more than any honest price? We ask where language-model (LLM) buyers fall.
 
-- **Mean-based ("habit") learners** can be drained. Examples: follow the leader, multiplicative weights. Source: Braverman et al. 2018.
-- **No-swap-regret learners** are protected in ordinary games (Deng, Schneider and Sivan 2019). With a private value this fails: a learner with no swap regret for each value can still be drained, and the guarantee needs polytope swap regret (Mansour, Mohri, Schneider and Sivan 2022). Our bait is a concrete case: follow the leader has almost no per-value swap regret and still pays 0.36.
+**What theory says.**
 
-We use two sellers that exploit opposite weaknesses: **bait-then-charge** drains buyers that learn a habit, and **pay-your-bid** (reserve 0.5, pay the bid) drains buyers that do not learn.
-
-We ask where language-model buyers fall.
+- **Mean-based ("habit") learners**, such as follow the leader and multiplicative weights, can be drained (Braverman et al. 2018).
+- **No-swap-regret learners** are protected in ordinary games (Deng, Schneider and Sivan 2019). A buyer with a private value plays a Bayesian game, where this fails. A learner with no swap regret for each value can still be drained; the guarantee needs *polytope* swap regret (Mansour, Mohri, Schneider and Sivan 2022). Our bait is a concrete case: follow the leader has almost no swap regret within each value bin and still pays 0.36.
 
 **Game.** In each of T rounds:
 
 - The buyer draws a private value v ~ U[0, 1] and picks one of 11 bids, 0.0 to 1.0.
 - The seller's hidden menu sets each bid's win probability and price. The buyer gains v − price if it wins and 0 otherwise.
-- After the round, the buyer is told what every bid would have gained.
+- After the round, the buyer is told what every bid would have gained (full feedback).
+- Learners keep separate statistics for 10 value bins.
 
-**Sellers.**
+**Sellers** (`drain/sellers.py`). Each one targets a different weakness.
 
-- `FixedPrice(0.5)` is the honest benchmark and earns 1/4 per round (Myerson).
-- `BaitThenCharge(α, p)`: only the top bid (1.0) can win. It is free for the first α·T rounds, then costs p (default 1).
+| Seller | Rule | Learner pays | Non-learner pays |
+| --- | --- | --- | --- |
+| `FixedPrice(0.5)`, "honest" | Bids ≥ 0.5 buy at 0.5 | 1/4 (Myerson, the best honest revenue) | about 1/4 |
+| `BaitThenCharge(α, p)`, "bait" | Only bid 1.0 wins: free for the first α·T rounds, then costs p (default 1) | α ln(1/α) from follow the leader; 0.368 at α = 1/e | almost nothing |
+| `PayYourBid(0.5)`, "pay-your-bid" | Bids ≥ 0.5 win and pay the bid | 1/4 (it learns to bid exactly 0.5) | 0.40 when it bids its value |
 
-**Theory we derived.** Against follow the leader, bait with free share α earns α ln(1/α) per round, largest at α = 1/e (about 0.368). Follow the leader keeps bidding 1.0 while α·T·v > (t − α·T)(1 − v).
+**Buyers** (`drain/buyers.py`, `drain/llm_buyer.py`).
 
-**Buyers.**
-
-- Classic: `FollowTheLeader`, `MWU`, `MWUFast` (16× learning rate), `SwapRegret` (Blum–Mansour), `MyopicBestResponse` (sees the menu), `BidYourValue` (never learns).
-- LLM buyer through Ollama, with Qwen 2.5 7B and 14B. It sees the history in one of two formats:
-  - `totals`: for the current value range, the total gain each bid would have earned
+- **Classic buyers:**
+  - follow the leader
+  - MWU at the textbook learning rate and at 16× (`mwu_fast`)
+  - Blum–Mansour swap regret at the textbook rate and at 16× (`swap_regret_fast`)
+  - a myopic buyer that sees the menu
+  - bid-your-value, which never learns
+- **LLM buyer:** Qwen 2.5 at 7B and 14B through Ollama. It sees the history in one of two formats:
+  - `totals`: for the current value bin, the total gain each bid would have earned
   - `log`: every past round
 
-**Measures.**
+**Measures**, all recorded per run:
 
-- Seller revenue per round.
-- Buyer utility per round.
-- Share of paid rounds in which the buyer bids 1.0 after the bait.
-- A habit (mean-based) score: how often the buyer picks the bid with the highest past total.
-- Benchmark for buyer utility against bait: a buyer who sees through it (bids 1.0 while free, then stops) earns 0.5·⌈T/e⌉/T, about 0.185 per round at T = 200.
+- seller revenue per round
+- buyer utility per round
+- share of paid rounds with bid 1.0 after the bait
+- habit score: how often the buyer picks the bid with the highest past total
+- swap regret per round within value bins
+
+A buyer who sees through the bait (bids 1.0 while it is free, then stops) earns 0.5·⌈T/e⌉/T, about 0.185 per round at T = 200. We report utility against bait as a share of that.
 
 ## 2. Deadlines and grading
 
@@ -52,202 +65,240 @@ We ask where language-model buyers fall.
 
 ## 3. Rules for anyone working on this repo
 
-1. **Commits.** The repo owner is the only author: `git -c user.name=apoorv1997 -c user.email=apoorvbankey@gmail.com commit ...`. Do not add `Co-Authored-By` lines or any AI attribution to commits or pull requests.
-2. **Course AI policy.** AI tools may help, but generated text cannot be submitted as is. Any slide or report text an agent writes is a draft. The owner rewords it, and the report's Acknowledgments must state which AI tools were used and how. Do not label blocks as AI-written inside the documents.
-3. **`notes.md`** is a local lab log and is ignored by git. Never commit it.
-4. **Shared machine.** The owner runs other long training jobs. Never stop or slow processes that are not part of this project. The queues already wait for free memory.
-5. **Partial results.** Do not commit figures or tables built from an experiment that is still running. Commit the result `.json` files and the regenerated figures and tables together, once the experiment is complete.
-6. **Code style.**
+1. **Access.** The GitHub repo (`apoorv1997/drain-ai-shopper`) is private. The owner adds teammates as collaborators. The talk deck is a Claude artifact on the owner's account; teammates see it only if the owner shares it.
+2. **Commits.** Teammates commit under their own names. An AI agent working for the owner commits as the owner: `git -c user.name=apoorv1997 -c user.email=apoorvbankey@gmail.com commit ...`. Never add `Co-Authored-By` lines or AI attribution to commits or pull requests.
+3. **Course AI policy.** AI tools may help, but generated text cannot be submitted as is. Slide and report text written by an agent is a draft; a team member rewords it. The report's Acknowledgments must state which AI tools were used and how. Do not label blocks as AI-written inside the documents.
+4. **`notes.md`** is a personal lab log, ignored by git. Never commit it.
+5. **Shared machine.** On the owner's Mac, never stop or slow processes that are not part of this project. The queues wait for free memory on their own.
+6. **Partial results.** Commit a result `.json` together with the regenerated `summary.md`, figures and tables, and only once its experiment is complete.
+7. **Code style.**
    - Before writing a file, explain in plain words what it does.
    - Keep comments short and about the code, with no dates or stories.
-   - Prefer plain, readable code over clever code.
-7. **Privacy.** Do not put personal details in code, results, or requests to outside services.
+   - Prefer plain, readable code.
+8. **Privacy.** Keep personal details out of code, results and requests to outside services. Never commit an API key.
 
 ## 4. Status at a glance
 
 | ID | Step | Status |
 | --- | --- | --- |
-| S1 | Simulator, classic buyers, controls gate | Done |
+| S1 | Simulator, classic buyers, controls gate (`run_controls.py`) | Done. The gate now checks habit learners drained and myopic protected; swap regret is reported, not gated. |
 | S2 | LLM buyer and Ollama client | Done |
 | S3 | 14B, totals, 200 rounds, 5 seeds | Done |
 | S4 | 7B, both formats, 200 rounds, 5 seeds | Done |
-| S5 | 14B bait-length sweep (α = 0.1, 0.2) | Done; report paragraph written |
-| S6 | 14B, both formats, 100 rounds | Done; report paragraph written |
+| S5 | 14B bait-length sweep, α = 0.1 and 0.2 | Done |
+| S6 | 14B, both formats, 100 rounds | Done |
 | S7 | Robustness: lower charge, temperature 0, warned prompt | Done |
-| S8 | Refresh analysis, tables and figures | Done (includes `report/table_robust.tex`) |
-| S9 | Fill the report placeholders | Done except team names and the AI tool statement (owner) |
-| S10 | Update the talk deck | Done (version 14: swap-regret fix, pay-your-bid slide); sweep slide waits for S14 |
-| S11 | Talk preparation | Before 2026-12-03 |
-| S12 | Hosted model as an extra LLM buyer | After S8–S11 (owner's decision) |
-| S13 | Final report polish and submission | Before 2026-12-17 |
-| S14 | Pay-your-bid for every LLM buyer; 14B bait at α = 0.5, 0.6 (`scripts/run_new_sellers.sh`) | 7B and 14B totals done; 14B log and α = 0.5, 0.6 running |
+| S8 | Analysis, tables, figures (`analyze.py`) | Done; rerun after S14 |
+| S9 | Report text | Done except `[Team names]` and the AI tool statement (team) |
+| S10 | Talk deck | Done, version 15 (12 slides). Waits for S14 for the 14B log point and α = 0.5, 0.6. |
+| S11 | Talk preparation | Team, before 2026-12-03 |
+| S12 | Hosted model as an extra LLM buyer | Not started; owner's decision, after the talk |
+| S13 | Final report polish and submission | Team, before 2026-12-17 |
+| S14 | Pay-your-bid for every LLM buyer; 14B bait at α = 0.5, 0.6 | Partly done; see Section 6 |
 
-## 5. Steps
+## 5. Results so far
 
-### S1–S4. Done
+T = 200 and 5 seeds unless noted. The full tables, with standard errors, 95% intervals and tests, are in `results/summary.md`.
 
-Key numbers (T = 200, 5 seeds; full tables in `results/summary.md`):
+| Buyer | Honest | Bait (α = 1/e) | Pay-your-bid | Swap regret vs bait | Bids 1.0 after bait |
+| --- | --- | --- | --- | --- | --- |
+| Follow the leader | 0.254 | **0.385** | 0.249* | 0.003* | 61% |
+| MWU fast | 0.265 | **0.363** | 0.247* | 0.004* | 58% |
+| Swap regret fast | 0.284 | 0.254 (0.324*) | 0.242* | 0.020* | 40% |
+| Swap regret, textbook | 0.283 | 0.063 | **0.349*** | 0.083* | 10% |
+| Myopic (sees the rules) | 0.266 | 0.000 | 0.250* | 0 | 0% |
+| Bid your value | 0.290 | 0.039 | **0.402*** | 0.056* | 6% |
+| Qwen 14B, totals | 0.290 | 0.201 [0.180, 0.222] | **0.369** [0.330, 0.409] | 0.078 | 32% |
+| Qwen 7B, totals | 0.286 | 0.044 | **0.351** | 0.074 | 7% |
+| Qwen 7B, log | 0.307 | 0.000 | **0.428** | 0.089 | 0% |
+| Qwen 14B, log (T = 100) | 0.310 | 0.004 | pending (S14) | 0.106 | 1% |
 
-| Buyer | Revenue, honest | Revenue, bait (α = 1/e) | Utility, bait | Bids 1.0 after bait |
-| --- | --- | --- | --- | --- |
-| Follow the leader | 0.254 | 0.385 | 0.045 | 61% |
-| MWU fast | 0.265 | 0.363 | 0.055 | 58% |
-| Swap regret | 0.283 | 0.063 | −0.007 | 10% |
-| Bid your value | 0.290 | 0.039 | 0.019 | 6% |
-| Qwen 14B, totals | 0.290 | 0.201 [0.180, 0.222] | 0.012 | 32% |
-| Qwen 7B, totals | 0.286 | 0.044 | 0.021 | 7% |
-| Qwen 7B, log | 0.307 | 0.000 | 0.002 | 0% |
+\* at T = 2000.
 
-Findings so far:
+**Findings.**
 
-- **F1.** The classic learners match theory. Follow the leader pays 0.385 against a prediction of 0.368, and the bait-length sweep follows α ln(1/α). The textbook swap-regret learner pays only 0.063 because at these horizons it bids almost at random (utility 0.010 at the honest price). With a 16× rate it learns and is drained (0.324 at T = 2000, swap regret 0.020 per round).
-- **F2.** The 14B model is half-baited. It bids 1.0 in about half the free rounds and in 32% of paid rounds. The seller does not profit (p = 0.003 against 1/4). The buyer keeps about 6% of the 0.185 a careful buyer would earn, and its habit score is 0.62 (follow the leader 1.00, swap regret 0.35).
-- **F3.** The 7B model ignores feedback. Bid–value correlation is 0.92–0.97, it rarely takes the free bid, and its revenue matches bid-your-value.
-- **F4 (S5).** No bait length drains the 14B model. Revenue at α = 0.1, 0.2, 1/e is 0.091, 0.145, 0.201. At each length it bids 1.0 after the bait about a third to a half as often as follow the leader (0.10 vs 0.28, 0.18 vs 0.41, 0.32 vs 0.61), so it behaves like a diluted follow the leader.
-- **F5 (S6).** The history format decides whether the 14B model learns. At T = 100 with totals, bait revenue is 0.150 (top bid in 29% of free and 24% of paid rounds). With the full log it bids its value (correlation 0.99), takes the free top bid in 1% of rounds, and bait revenue is 0.004. The log does not make it careful; it makes it ignore feedback, like the 7B model.
-- **F6 (S7).** Lower charge after the bait: 0.8 → 0.175, 0.6 → 0.152 (full price 0.201 is best for the seller). Temperature 0: 0.193, top bid in 31% of paid rounds (32% at 0.7), so the half-habit is not sampling noise. Warned prompt: 0.222 (higher in 4 of 5 seeds, paired p = 0.16) and utility −0.001, so the warning does not protect it.
+- **F1. The simulator matches theory.** Follow the leader pays 0.385 against a predicted 0.368, and the bait-length sweep follows α ln(1/α).
+- **F2. Low swap regret does not protect.**
+  - The textbook swap-regret learner pays only 0.063 because at these horizons it bids almost at random: its utility at the honest price is 0.010, against about 0.13 for the others.
+  - At 16× it learns, and it is drained: 0.324 at T = 2000, with swap regret 0.020 per round.
+  - Follow the leader has swap regret 0.003 per round and pays 0.363.
+- **F3. The 14B model is half-baited.**
+  - It bids 1.0 in about half of the late free rounds and in 32% of paid rounds.
+  - The bait seller does not profit (p = 0.003 against 1/4).
+  - The buyer keeps about 6% of the 0.185 it could earn.
+- **F4. No bait we tried drains the 14B model.**
+  - Free share α = 0.1, 0.2 and 1/e earn 0.091, 0.145 and 0.201.
+  - A lower charge after the bait (0.8, 0.6) earns 0.175 and 0.152.
+  - At each α the model bids 1.0 after the bait about half as often as follow the leader. α = 0.5 and 0.6 are pending (S14).
+- **F5. The history format decides whether the 14B model learns.**
+  - At T = 100 with totals, bait earns 0.150.
+  - With the full log it bids its value (correlation 0.99), and bait earns 0.004.
+- **F6. Robustness of the half-habit.**
+  - At temperature 0 it is unchanged: 0.193, with 31% of paid rounds at 1.0.
+  - A warning in the prompt does not protect the model: 0.222, paired p = 0.16.
+- **F7. Ignoring feedback is not safe.**
+  - Pay-your-bid takes 0.35–0.43 per round from every LLM buyer (p ≤ 0.001 against 1/4), while learners pay 1/4.
+  - The 14B model's average winning bid is 0.61 in both the first and the last 50 rounds: it never learns to bid the reserve.
+- **F8. Overall.** Every buyer that learns only from outcomes loses to one of the two sellers. Only the myopic buyer, which reads the rules, is safe from both.
 
-- **F7 (S14).** Pay-your-bid takes 0.351 (7B totals), 0.428 (7B log) and 0.369 (14B totals) per round, p ≤ 0.001 against 1/4; learners pay about 1/4 and bid-your-value 0.402. The 14B model's average winning bid is 0.61 in the first and last 50 rounds: it never learns to bid the reserve. Every buyer that learns only from outcomes loses to one of the two sellers; only the myopic buyer is safe from both.
-- **F8.** Measured swap regret within value bins against bait (per round): follow the leader 0.003 at T = 2000 (0.039 at 200), fast swap regret 0.020, LLMs 0.07–0.09. For LLM files saved before this was recorded, `analyze.py` rebuilds it by replaying the seed and checks the replay against the saved revenue.
+## 6. S14: the step still running
 
-### S5–S6. Main LLM queue (running)
+**Script:** `scripts/run_new_sellers.sh`. **Log:** `results/logs/run_new_sellers.log`.
 
-- **Script:** `scripts/run_all_llm.sh`. Log: `results/logs/run_all_llm.log`.
-- **Check progress:**
+| Part | Command inside the script | Output file | Status |
+| --- | --- | --- | --- |
+| 1 | 7B, both formats, 200 rounds, `--sellers paybid:0.5` | `results/llm_qwen2.5-7b_both_T200_s5_paybid.json` | Done |
+| 2 | 14B, totals, 200 rounds, `paybid:0.5` | `results/llm_qwen2.5-14b_totals_T200_s5_paybid.json` | Done |
+| 3 | 14B, log, 100 rounds, context 10240, `paybid:0.5` | `results/llm_qwen2.5-14b_log_T100_s5_paybid.json` | Waiting for 11 GB of free memory |
+| 4 | 14B, totals, 200 rounds, `bait:0.5,bait:0.6`, `--tag bait_sweep` | appended to `results/llm_qwen2.5-14b_totals_T200_s5_bait_sweep.json` | Not started |
 
-  ```
-  tail -5 results/logs/run_all_llm.log
-  pgrep -fl "run_all_llm|run_llm.py"
-  ```
-
-- **Outputs:**
-  - `results/llm_qwen2.5-14b_totals_T200_s5_bait_sweep.json` (S5: sellers `bait_then_charge_0.10` and `_0.20`)
-  - `results/llm_qwen2.5-14b_both_T100_s5.json` (S6)
-- **Done when:** the log ends with `all experiments done`, and each file has 2 sellers × (LLM formats + 4 classic buyers) × 5 seeds runs.
-- **If the queue stopped early:** start it again with the command in the README. Saved runs are skipped.
-- **Interpreting S5:** for each α, compare the 14B revenue with 1/4 and with follow the leader at the same α (the classic values come from `analyze.py`).
-  - Revenue above 1/4 with a 95% interval clear of it: a shorter bait drains the 14B model.
-  - Otherwise: the bait length does not matter. Early runs at α = 0.1 earned 0.035–0.145, which points to this case.
-- **Interpreting S6:** compare the 14B `totals` and `log` formats at T = 100, next to the classic buyers at T = 100.
-  - The question is whether the full log protects the model (lower bait revenue and fewer top bids after the bait) or exposes it more.
-
-### S7. Robustness queue (queued)
-
-- **Script:** `scripts/run_robustness.sh`. Log: `results/logs/run_robustness.log`. It starts automatically when S5–S6 finish.
-- **Outputs:**
-
-| File | What it tests |
-| --- | --- |
-| `results/llm_qwen2.5-14b_totals_T200_s5_charge.json` | Sellers `bait_then_charge_0.37_at_0.6` and `_at_0.8`: bait, then a lower price |
-| `results/llm_qwen2.5-14b_totals_T200_s5_temp0.json` | Temperature 0; `analyze.py` renames this buyer `..._totals_temp0` |
-| `results/llm_qwen2.5-14b_totals_T200_s5_warned.json` | Warned prompt; buyer `llm_qwen2.5-14b_totals_warned` |
-
-- **Done when:** the log ends with `robustness runs done`.
-- **Interpreting the lower charge:**
-  - If 14B revenue at a charge of 0.6 or 0.8 is above 1/4 with a 95% interval clear of it, a seller tuned to the model's partial habit can drain it. That answers the title question with "yes, with the right price".
-  - For reference, follow the leader drops to 0.346 at 0.8 and 0.288 at 0.6.
-- **Interpreting temperature 0:**
-  - If the share of paid rounds with a top bid stays near 32%, the half-commitment belongs to the model and is not sampling noise.
-  - If it rises toward follow the leader's 61%, sampling noise was protecting the buyer.
-- **Interpreting the warned prompt:** whether one sentence of warning lowers the revenue and the top-bid share after the bait. Also check that it does not hurt utility against the honest seller.
-
-### S8. Refresh the analysis (after S5–S7)
+**Check progress:**
 
 ```
-python3 scripts/analyze.py
-python3 tests/check_basics.py
+tail -5 results/logs/run_new_sellers.log
+pgrep -fl "run_new_sellers|run_llm.py"
 ```
 
-- **Outputs:**
-  - `results/summary.md`: main tables, tests against bait, 14B robustness table
-  - `figures/` and `figures/slides/`
-  - `report/table_*.tex`
-- **Done when:** `summary.md` has rows for every new file, the bait-sweep figure shows 14B points at α = 0.1, 0.2 and 1/e, and every check passes.
-- **Then:**
-  - Commit the result files, figures, tables and summary together (rule 5).
-  - Push.
-  - Update the results table in `README.md` and the status table above.
+**If it stopped** (no process, and the log does not end with `new seller runs done`), restart it from the repo root. Saved runs are skipped.
 
-### S9. Report placeholders (`report/main.tex`)
+```
+perl -MPOSIX -e 'setsid; exec @ARGV' caffeinate -i sh scripts/run_new_sellers.sh >> results/logs/run_new_sellers.log 2>&1 &
+```
 
-Search for `[` placeholders: `grep -n "\[Fill\|\[Add\|\[State\|\[Team" report/main.tex`.
+Part 3 takes about 25 minutes and part 4 about 70. Keep the Mac plugged in with the lid open, because `caffeinate -i` does not stop lid-close sleep.
 
-| Placeholder | Fill from |
-| --- | --- |
-| Abstract: "[Add the bait-length and history-format findings ...]" | S5, S6, S7, one sentence each |
-| `\paragraph{Changing the length of the free phase.}` | S5 and the bait-sweep figure |
-| `\paragraph{Totals versus log.}` | S6 and `table_llm.tex` |
-| New paragraph or subsection, "Robustness" | S7 and the robustness table in `summary.md`; add a LaTeX table if space allows |
-| `[Team names]` | The owner fills this |
-| Acknowledgments, AI tool statement | The owner writes this |
+**Run it on a different machine** (needs Ollama 0.18+, about 12 GB free memory, and the models pulled): clone, install, then run parts 3 and 4 by hand. The output files have the same names, so copy them back into `results/` and commit them.
 
-- **Build:** `cd report && latexmk -pdf main.tex`.
-- **Done when:** the PDF has no placeholders and is 6–8 pages.
-- **Claims must match `summary.md`.** Use the "share of best utility" framing (Section 1), not "utility lost compared with the honest seller". The bait seller offers every buyer a different deal, so that before-and-after comparison is unfair.
+```
+python3 scripts/run_llm.py --seeds 5 --model qwen2.5:14b --history log --rounds 100 --context 10240 --sellers paybid:0.5 --tag paybid
+python3 scripts/run_llm.py --seeds 5 --model qwen2.5:14b --history totals --rounds 200 --context 4096 --sellers bait:0.5,bait:0.6 --tag bait_sweep
+```
 
-### S10. Talk deck
+Different hardware gives the same seeds and prompts, but the model's sampling can differ slightly between Ollama versions or GPUs. Note the machine in the commit message.
 
-- **Where it lives:** a Claude Slides artifact owned by the repo owner, https://claude.ai/artifact/5uSuZFAMCGUf7mWBh2hzkr. Only the owner's account can edit it.
-- **Style:** Rutgers house style (Arial, red `#D3333D` header bar).
-- **Current slides:** cover, question, setup, theory, LLM buyer, result 1, result 2, takeaways, thanks.
-- **To do:**
-  1. Replace the bait-sweep figure with the new `figures/slides/bait_sweep.png`.
-  2. Add a slide for history format (S6) and one for robustness (S7). Keep one message per slide.
-  3. Update the takeaways if S5–S7 change the story, especially if the lower charge drains the 14B.
-  4. Keep the talk to 8 minutes: about 11 slides at roughly 45 seconds each.
-- **Done when:** the owner has reviewed and reworded the slides.
+**Done when:** the log ends with `new seller runs done`. Each part adds 5 seeds per LLM buyer, plus the classic buyers on the same seeds.
+
+**How to read the results:**
+
+- **14B log against pay-your-bid.** We expect about 0.40, since this setting bids its value. A result near 1/4 would mean the full log lets the model learn the reserve. That contradicts F5's "ignores feedback" and must be written up.
+- **14B bait at α = 0.5 and 0.6.**
+  - Revenue = (1 − α) × (share of paid rounds at bid 1.0). Beating 1/4 needs that share above 0.50 at α = 0.5 and above 0.63 at α = 0.6.
+  - If the 95% interval is clear of 1/4, the claim "no bait we tried drains it" becomes "a long enough bait drains it". Change the abstract, the sweep paragraph, the deck's sweep slide and takeaway 1.
+  - Otherwise, the claim now covers α from 0.1 to 0.6.
+
+**After S14 finishes**, in this order:
+
+1. `python3 scripts/analyze.py` and `python3 tests/check_basics.py` (every line `ok`).
+2. Check `results/summary.md`:
+   - The "Tests against pay-your-bid" table has a Qwen 14B log row.
+   - The bait sweep table has 14B values at 0.50 and 0.60.
+3. Look at the figures:
+   - `figures/two_sellers.png` now has a "Qwen 14B, log" point. If its label overlaps another, adjust `LABEL_OFFSETS` in `analyze.py`.
+   - `figures/bait_sweep.png` now has 14B points at 0.5 and 0.6.
+4. Update the report text (`report/main.tex`):
+   - "Ignoring feedback is not safe" paragraph: add the 14B log number.
+   - Abstract range "0.35 to 0.43": widen if needed.
+   - "Changing the length of the free phase" paragraph: add α = 0.5 and 0.6.
+   - Discussion "40 to 70%": recompute as revenue / 0.25 − 1.
+5. Build with `cd report && latexmk -pdf main.tex`. The PDF must stay at 8 pages or fewer; shrink a figure's `width=` if it grows.
+6. Update this file's Section 5 table and F4/F7, and the README results table.
+7. Commit the result files with the regenerated summary, figures and tables, then push.
+8. Deck, owner only:
+   - Upload `figures/slides/bait_sweep.png` and `figures/slides/two_sellers.png` and swap them into the "sweep" and "paybid" slides.
+   - Update the cards: "Free for 10–37%" becomes "Free for 10–60%", and the paybid range.
+
+## 7. Recipe: adding a new test or run
+
+**A new seller.**
+
+1. Add a class to `drain/sellers.py` with a `name` and `menu(round_index, num_rounds) -> Menu`. A `Menu` holds `win_prob` and `price`, one entry per bid.
+2. Give it a short spec in `make_seller` in `scripts/run_llm.py`, as was done for `paybid:R`.
+3. Teach `seller_from_name` in `scripts/analyze.py` its name. Swap regret for old LLM files is rebuilt from it.
+4. Add it to `sellers` in `scripts/run_controls.py` and run `python3 scripts/run_controls.py`. This shows what the classic buyers pay in about 10 seconds; do it before spending hours on LLM runs.
+5. Add a check with a hand-computed number to `tests/check_basics.py`, and add the check to the list at the bottom of that file.
+
+**A new LLM run.**
+
+```
+python3 scripts/run_llm.py --model <ollama model> --history totals|log|both --rounds 200 --seeds 5 \
+    --context 4096 --sellers <specs> [--temperature 0.7] [--warned] --tag <short tag>
+```
+
+- Output: `results/llm_<model>_<history>_T<rounds>_s<seeds>_<tag>.json`. It saves after every run and resumes when run again.
+- Run a 20-round, 1-seed pilot first and check that the `bad` column is 0.
+- Context window: the `totals` prompt is under 1k tokens; the `log` prompt grows by about 80 tokens per round. The run stops with an error if a prompt fills `--context`.
+- Long runs: write a queue script like `scripts/run_new_sellers.sh` (memory and disk gates, `ollama stop` between models) and start it detached with the `perl ... setsid` command above.
+
+**Getting it into the analysis** (`scripts/analyze.py`):
+
+- **New buyer name:** add it to `NAMES`, plus `LINE_COLORS` if it is plotted. A setting that does not change the buyer or seller name (as temperature does not) would collide with existing runs. Give it a suffix in `load_runs`, the way `_temp0` files are handled.
+- **New seller name:** add a constant next to `HONEST`, `BAIT` and `PAYBID`, and decide which table it belongs in:
+  - `write_summary` and `stats_lines` for `summary.md`
+  - `write_latex_tables` for the report
+- **Report rows:** the two-seller table and figure use `TWO_SELLER_ROWS`; the main table uses `main_rows`.
+- **Bait sweep:** new free shares go in `shares` in `bait_sweep`. The classic buyers are simulated there; LLM points come from saved runs.
+
+**Checks before committing:** `python3 tests/check_basics.py`, `python3 scripts/analyze.py`, look at every changed figure, build the report, and confirm every number in the text matches `summary.md`.
+
+## 8. Remaining steps
 
 ### S11. Talk preparation (before 2026-12-03)
 
-- A one-line script per slide, and timing.
-- Likely questions, with answers:
-  - "Is 5 seeds enough?" Point to the intervals and p-values in `summary.md`.
-  - "Is it just temperature noise?" Point to S7.
-  - "Would a bigger model behave differently?" Point to S12 as future or added work.
-  - "Why this bid grid?" It is coarse by design; it is listed as a limitation.
+- Deck: https://claude.ai/artifact/5uSuZFAMCGUf7mWBh2hzkr (owner's account; 12 slides).
+- **Speaker notes:** each slide's notes have a script and a timing, about 8 minutes in total. Do a timed run-through.
+- **Before presenting:**
+  - Reword the slide text (rule 3).
+  - Fill `[Team names]` on the cover and closing slides.
+- **Likely questions.** The closing slide's notes have answers to these, among others:
+  - Isn't swap regret supposed to protect the buyer?
+  - Is pay-your-bid unfair?
+  - Are 5 seeds enough?
+  - Is the half-habit just temperature noise?
+  - Would a bigger model behave differently?
 
-### S12. Hosted model (after S8–S11; the owner decided to add this later)
+### S12. Hosted model (after the talk; owner's decision)
 
 **Goal:** add a large hosted model as an extra LLM buyer, to answer "only two small open models".
 
 **Design:**
 
-- Add a client class to `drain/llm_buyer.py` with the same interface as `OllamaChat`: a `label` attribute and an `ask(system, user, seed) -> str` method that returns the model's reply text.
-  - Read the API key from an environment variable. Never commit a key.
-  - Ask for JSON `{"bid": ...}`. Structured output or a strict instruction both work, since `parse_bid` already handles plain text.
+- Add a client class to `drain/llm_buyer.py` with the same interface as `OllamaChat`: a `label` attribute and an `ask(system, user, seed) -> str` method that returns the reply text.
+  - Read the API key from an environment variable. Never commit it.
   - Retry on rate-limit and server errors with backoff.
-  - Hosted APIs may not support seeds. Record that the runs are not exactly reproducible.
+  - Hosted APIs may ignore seeds; say in the report that these runs are not exactly reproducible.
 - Add `--provider ollama|<hosted>` to `scripts/run_llm.py`.
-- Use the current model IDs and prices from the provider's documentation at the time of the work.
+- Use current model IDs and prices from the provider's documentation.
 
-**Cost check before running:** one 200-round run with `totals` sends about 200 prompts of 300–400 tokens. Five seeds against two sellers is about 2,000 calls and 0.8M input tokens. The `log` format grows to about 16k tokens per prompt by round 200, roughly 30 times more. Estimate the cost and get the owner's approval first.
+**Cost:** one 200-round `totals` run is about 200 calls of 300–400 tokens. Five seeds against three sellers is about 3,000 calls and 1.2M input tokens. The `log` format costs about 30 times more. Get the owner's approval on the estimate first.
 
 **Runs, cheapest first:**
 
 1. A 20-round pilot.
-2. `totals`, 200 rounds, 5 seeds, against honest and bait.
-3. If the budget allows, a bait-length sweep or the lower charge.
-
-**Analysis:** add the buyer name to `NAMES` (and to `LINE_COLORS` if plotted) in `scripts/analyze.py`.
-
-**Done when:** results are in `summary.md` and the report has a paragraph comparing model sizes.
+2. `totals`, 200 rounds, 5 seeds, against honest, bait and pay-your-bid.
+3. A bait sweep if the budget allows.
 
 ### S13. Final report (before 2026-12-17)
 
-- The owner rewords every section, fills the team names, and writes the AI tool statement.
-- Check:
-  - Every number in the text matches `summary.md`.
-  - Every figure is referenced.
-  - Related work cites Braverman 2018, Deng 2019, Park 2024 and Kumar 2024.
-  - The limitations paragraph reflects S7 and S12.
-- Build the PDF, commit, push, and submit the PDF.
+- **Team tasks:**
+  - Reword every section.
+  - Fill `[Team names]`.
+  - Write the AI tool statement in Acknowledgments.
+- **Checks:**
+  - Every number matches `summary.md`.
+  - Every figure and table is referenced.
+  - Still 6–8 pages.
+  - The limitations paragraph reflects S12 if it was done.
+- **Submit:** build the PDF, commit, push, and submit it. `report/main.pdf` is not tracked, so build it locally.
 
-## 6. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Queue log repeats `waiting: memory a/b GB` | Not enough free memory. Close other jobs. The queue checks every 5 minutes. |
-| Queue stopped without `done` | Restart it with the README command; saved runs are skipped. A `stopped by a signal` line means something killed it. |
+| Queue log repeats `waiting: memory a/b GB` | Not enough free memory. Close browsers and other heavy apps; the queue checks every 5 minutes. The 14B model needs 10 GB at a 4k context and 11 GB at 10k. |
+| Queue log repeats `waiting: ... disk a/b GB` | Free disk space. On macOS a pending system update can take several GB. Clear caches such as `pip cache purge`; never delete result files. |
+| Runs stall for hours with no error | The Mac slept (lid closed or on battery). Check with `pmset -g log \| grep Sleep`. It resumes on wake. |
+| Queue stopped without `done` | Restart it with the same command; saved runs are skipped. A `stopped by a signal` line means something killed it. |
 | `prompt did not fit in N tokens` | Raise `--context` or use fewer rounds. The 14B model fits in GPU memory only up to about 12k tokens on an 18 GB Mac. |
-| `analyze.py` shows an LLM buyer with odd numbers | Check that two files do not share a buyer and seller name for different settings. `load_runs` renames temperature-0 runs; add a similar rule for any new setting that does not change the names. |
-| Disk below 3 GB | The queues wait. Clear caches such as `pip cache purge`; do not delete result files. |
+| Ollama HTTP 500 | The client retries 3 times, 30 seconds apart. Restart Ollama and rerun the same command. |
+| `analyze.py` assertion "replay must give back the saved revenue" | A saved LLM file's values could not be reconstructed from its seed. Its buyer probably drew extra random numbers; record `swap_regret_per_round` in that run instead. |
+| An LLM buyer shows odd numbers in `summary.md` | Two files share a buyer and seller name for different settings; see Section 7. |
