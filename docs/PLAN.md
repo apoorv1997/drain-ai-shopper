@@ -8,7 +8,7 @@ This is the single source of truth for what has been done, what is running, and 
 
 Update the status table and the date below whenever a step changes.
 
-Last updated: 2026-12-02, 23:00.
+Last updated: 2026-12-03, 18:00.
 
 ## 1. The project in one page
 
@@ -92,9 +92,10 @@ A buyer who sees through the bait (bids 1.0 while it is free, then stops) earns 
 | S9 | Report text | Done except `[Team names]` and the AI tool statement (team) |
 | S10 | Talk deck | Done, version 17 (12 slides), including the 14B log point. The sweep slide waits for α = 0.5, 0.6. |
 | S11 | Talk preparation | Team, before 2026-12-03 |
-| S12 | Hosted model as an extra LLM buyer | Not started; owner's decision, after the talk |
+| S12 | Hosted model as an extra LLM buyer | Done: Claude Haiku 5.5 (5 seeds) and Sonnet 5.5 (3 seeds), running totals, thinking off. Results and note in `results/claude/` |
 | S13 | Final report polish and submission | Team, before 2026-12-17 |
 | S14 | Pay-your-bid for every LLM buyer; 14B bait at α = 0.5, 0.6 | Pay-your-bid done for all four LLM buyers. α = 0.5, 0.6: 2 of 10 runs done, queue stopped; see Section 6 |
+| S15 | LLM buyer shown each round's menu (`--rules`) | Done for Qwen 7B (`results/rules_shown/`, note in `results/rules_shown_note.md`) and Claude Haiku 5.5 (`results/claude/`). Not in `analyze.py`; summarise with `scripts/analyze_llm_extra.py` |
 
 ## 5. Results so far
 
@@ -283,6 +284,11 @@ python3 scripts/run_llm.py --model <ollama model> --history totals|log|both --ro
   - Every figure and table is referenced.
   - Still 6–8 pages.
   - The limitations paragraph reflects S12 if it was done.
+- **Corrections found while checking the talk numbers:**
+  - The same seed gives every LLM buyer the same values, but not the classic buyers, which draw their own random numbers. The README says "every buyer"; LLM-to-LLM comparisons are paired, LLM-to-classic ones are not.
+  - The 14B totals run against pay-your-bid has p = 0.0011 against 1/4, so "all p ≤ 0.001" (README, report, Section 5 above) should say p ≤ 0.002.
+  - The 14B log runs' bid-value correlation is 0.98 to 0.99 depending on the seller.
+  - With the Claude runs, "the LLMs escape the bait by not learning" holds for Qwen only. Claude learns and is drained by the bait (0.357 Haiku, 0.347 Sonnet). Report owner's gain next to seller revenue: Claude's owner gains more than Qwen's against every seller.
 - **Submit:** build the PDF, commit, push, and submit it. `report/main.pdf` is not tracked, so build it locally.
 
 ## 9. Troubleshooting
