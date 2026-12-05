@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast  # noqa: E402
-from drain.llm_buyer import OllamaChat, llm_buyer  # noqa: E402
+from drain.llm_buyer import AnthropicChat, OllamaChat, llm_buyer  # noqa: E402
 from drain.run import play  # noqa: E402
 from drain.sellers import BaitThenCharge, FixedPrice, PayYourBid  # noqa: E402
 
@@ -47,17 +47,26 @@ def main():
     parser.add_argument("--sellers", default="honest,bait:0.37",
                         help="comma list: honest, bait:<free share>[:<charge>], or paybid:<reserve>")
     parser.add_argument("--warned", action="store_true", help="add a warning about bait to the prompt")
+    parser.add_argument("--rules", action="store_true", help="show the buyer each round's menu before it bids")
     parser.add_argument("--tag", default="", help="added to the output file name")
+    parser.add_argument("--provider", choices=["ollama", "anthropic"], default="ollama",
+                        help="anthropic: a Claude model through the API (ignores --temperature and --context)")
+    parser.add_argument("--max-dollars", type=float, default=0.5, help="anthropic only: stop once this process has spent this much")
+    parser.add_argument("--outdir", default=str(RESULTS), help="folder for the output file")
     args = parser.parse_args()
 
-    chat = OllamaChat(args.model, temperature=args.temperature, context_tokens=args.context)
+    if args.provider == "anthropic":
+        chat = AnthropicChat(args.model, max_dollars=args.max_dollars)
+    else:
+        chat = OllamaChat(args.model, temperature=args.temperature, context_tokens=args.context)
     formats = ["totals", "log"] if args.history == "both" else [args.history]
-    buyers = [llm_buyer(chat, f, args.warned) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast, BidYourValue]
+    buyers = [llm_buyer(chat, f, args.warned, args.rules) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast, BidYourValue]
     sellers = [make_seller(spec) for spec in args.sellers.split(",")]
 
-    RESULTS.mkdir(exist_ok=True)
+    outdir = Path(args.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
     tag = f"_{args.tag}" if args.tag else ""
-    out = RESULTS / f"llm_{chat.label}_{args.history}_T{args.rounds}_s{args.seeds}{tag}.json"
+    out = outdir / f"llm_{chat.label}_{args.history}_T{args.rounds}_s{args.seeds}{tag}.json"
 
     # runs already saved by an earlier, interrupted call are kept and skipped
     runs = json.loads(out.read_text()) if out.exists() else []
@@ -81,6 +90,9 @@ def main():
                   f"{np.mean([r['mean_based_score'] for r in batch]):>12.2f}{bad:>5}{secs:>9.2f}")
 
     print(f"\nSaved {len(runs)} runs to {out}")
+    if args.provider == "anthropic":
+        print(f"API use this process: {chat.input_tokens} input and {chat.output_tokens} output tokens, "
+              f"${chat.dollars():.3f}, {chat.refusals} refusals")
 
 
 if __name__ == "__main__":
