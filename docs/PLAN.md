@@ -8,7 +8,7 @@ This is the single source of truth for what has been done, what is running, and 
 
 Update the status table and the date below whenever a step changes.
 
-Last updated: 2026-12-03, 18:00.
+Last updated: 2026-12-17.
 
 ## 1. The project in one page
 
@@ -95,7 +95,8 @@ A buyer who sees through the bait (bids 1.0 while it is free, then stops) earns 
 | S12 | Hosted model as an extra LLM buyer | Done: Claude Haiku 5.5 (5 seeds) and Sonnet 5.5 (3 seeds), running totals, thinking off. Results and note in `results/claude/` |
 | S13 | Final report polish and submission | Team, before 2026-12-17 |
 | S14 | Pay-your-bid for every LLM buyer; 14B bait at α = 0.5, 0.6 | Pay-your-bid done for all four LLM buyers. α = 0.5, 0.6: 2 of 10 runs done, queue stopped; see Section 6 |
-| S15 | LLM buyer shown each round's menu (`--rules`) | Done for Qwen 7B (`results/rules_shown/`, note in `results/rules_shown_note.md`) and Claude Haiku 5.5 (`results/claude/`). Not in `analyze.py`; summarise with `scripts/analyze_llm_extra.py` |
+| S15 | LLM buyer shown each round's menu (`--rules`) | Done for Qwen 7B (`results/rules_shown/`, note in `results/rules_shown_note.md`), Claude Haiku 5.5 (`results/claude/`) and GPT-4.1 mini (`results/more_llms/`). Not in `analyze.py`; summarise with `scripts/analyze_llm_extra.py` |
+| S16 | More LLM buyers through OpenRouter; H4 protections | Done: Qwen 2.5 72B and GPT-4.1 mini (totals, 5 seeds, 3 sellers); GPT-4.1 mini with rules shown, with recent gains (`--recent 3`, `--recent 10`), and totals vs full log at T = 100. Results and note in `results/more_llms/` |
 
 ## 5. Results so far
 
@@ -141,6 +142,13 @@ T = 200 and 5 seeds unless noted. The full tables, with standard errors, 95% int
   - Pay-your-bid takes 0.35–0.43 per round from every LLM buyer (7B totals 0.351, 7B log 0.428, 14B totals 0.369, 14B log 0.397; all p ≤ 0.001 against 1/4), while learners pay 1/4.
   - The 14B model's average winning bid is 0.61 in both the first and the last 50 rounds: it never learns to bid the reserve.
 - **F8. Overall.** Every buyer that learns only from outcomes loses to one of the two sellers. Only the myopic buyer, which reads the rules, is safe from both.
+- **F9. Hosted models are drained, Qwen is not** (S12, S16; `results/claude/claude_note.md`, `results/more_llms/note.md`).
+  - With totals, bait earns 0.357 from Claude Haiku 5.5, 0.347 from Claude Sonnet 5.5 and 0.399 from GPT-4.1 mini, against 0.385 from follow the leader.
+  - Qwen 72B escapes like 7B and 14B (0.200): it takes the free item in only 26% of free rounds. Unlike them it is mostly safe against pay-your-bid (0.292).
+- **F10. Protections (H4) depend on the model** (S15, S16).
+  - With the full log at T = 100, GPT-4.1 mini escapes the bait: 0.068 against 0.358 with totals (paired −0.290, p < 0.001).
+  - Recent gains next to the totals help a little: bait earns 0.377 with a 10-round window and 0.363 with a 3-round window, against 0.399.
+  - Rules shown protect Claude Haiku (0.069) but not GPT-4.1 mini (0.375), which keeps bidding 1.0 in 60% of paid rounds while the menu shows the price is 1.
 
 ## 6. S14: the step still running
 
@@ -289,6 +297,7 @@ python3 scripts/run_llm.py --model <ollama model> --history totals|log|both --ro
   - The 14B totals run against pay-your-bid has p = 0.0011 against 1/4, so "all p ≤ 0.001" (README, report, Section 5 above) should say p ≤ 0.002.
   - The 14B log runs' bid-value correlation is 0.98 to 0.99 depending on the seller.
   - With the Claude runs, "the LLMs escape the bait by not learning" holds for Qwen only. Claude learns and is drained by the bait (0.357 Haiku, 0.347 Sonnet). Report owner's gain next to seller revenue: Claude's owner gains more than Qwen's against every seller.
+  - With the S16 runs, "give the agent the seller's rules" protects Claude Haiku against both sellers, Qwen 7B against bait only, and GPT-4.1 mini against neither. The report should not state it as a general fix.
 - **Submit:** build the PDF, commit, push, and submit it. `report/main.pdf` is not tracked, so build it locally.
 
 ## 9. Troubleshooting
