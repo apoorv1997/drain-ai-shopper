@@ -6,8 +6,10 @@ would have gained, the same feedback the classic learners get.
 History formats:
   totals - for the current value range, the total gain each bid would have earned
   log    - every past round written out, one line per round
+With recent=k, the totals also show what each bid would have earned over the last k rounds in that range.
 """
 import json
+import os
 import re
 import time
 import urllib.error
@@ -159,6 +161,75 @@ class AnthropicChat:
         return "".join(block.text for block in response.content if block.type == "text")
 
 
+class OpenRouterChat:
+    """A model served through OpenRouter, with the key read from OPENROUTER_API_KEY.
+
+    Replies are constrained to the bid schema, and only providers that honour the schema, temperature and
+    seed are used. Seeds are best effort on hosted models, so runs are not exactly reproducible.
+    Each process stops once its own spend reaches max_dollars."""
+
+    URL = "https://openrouter.ai/api/v1/chat/completions"
+    SCHEMA = {**REPLY_SCHEMA, "additionalProperties": False}
+
+    def __init__(self, model, temperature=0.7, max_dollars=0.5):
+        self.model = model
+        self.label = model.replace("/", "-").replace(":", "-")
+        self.temperature = temperature
+        self.max_dollars = max_dollars
+        self.key = os.environ["OPENROUTER_API_KEY"]
+        self.input_tokens = 0
+        self.output_tokens = 0
+        self.cost = 0.0
+        self.refusals = 0
+        self.providers = {}
+
+    def dollars(self):
+        return self.cost
+
+    def ask(self, system, user, seed):
+        if self.cost >= self.max_dollars:
+            raise RuntimeError(f"spent ${self.cost:.3f}, this process's cap; rerun with a higher --max-dollars")
+        body = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "temperature": self.temperature,
+            "seed": seed,
+            "max_tokens": 64,
+            "response_format": {"type": "json_schema", "json_schema": {"name": "bid", "strict": True, "schema": self.SCHEMA}},
+            "provider": {"require_parameters": True},
+            "usage": {"include": True},
+        }
+        request = urllib.request.Request(self.URL, data=json.dumps(body).encode(), headers={
+            "Content-Type": "application/json", "Authorization": f"Bearer {self.key}"})
+        # rate limits and provider errors are common on a shared router; back off and try again
+        result = {}
+        for attempt in range(8):
+            try:
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    result = json.loads(response.read())
+                if "choices" in result:
+                    break
+            except urllib.error.HTTPError as error:
+                if error.code not in (408, 429, 500, 502, 503, 504) or attempt == 7:
+                    raise
+            except urllib.error.URLError:
+                if attempt == 7:
+                    raise
+            time.sleep(min(2 ** attempt, 60))
+        else:
+            raise RuntimeError(f"no reply after 8 tries: {str(result)[:200]}")
+        usage = result.get("usage") or {}
+        self.input_tokens += usage.get("prompt_tokens", 0)
+        self.output_tokens += usage.get("completion_tokens", 0)
+        self.cost += float(usage.get("cost") or 0.0)
+        provider = result.get("provider", "unknown")
+        self.providers[provider] = self.providers.get(provider, 0) + 1
+        message = result["choices"][0].get("message") or {}
+        if message.get("refusal"):
+            self.refusals += 1
+        return message.get("content") or ""
+
+
 class FixedReply:
     """Fake model for tests: always gives the same reply."""
 
@@ -178,6 +249,7 @@ class LLMBuyer:
     chat = None
     history = "totals"
     warned = False
+    recent = 0
 
     def __init__(self, num_rounds, rng):
         self.num_rounds = num_rounds
@@ -185,6 +257,7 @@ class LLMBuyer:
         self.round = 0
         self.totals = np.zeros((NUM_VALUE_BINS, NUM_BIDS))
         self.counts = np.zeros(NUM_VALUE_BINS, dtype=int)
+        self.past_gains = [[] for _ in range(NUM_VALUE_BINS)]  # every bid's gain, round by round, per value range
         self.log_lines = []
         self.replies = []
         self.bad_replies = 0
@@ -205,6 +278,10 @@ class LLMBuyer:
                     f"Past rounds with a value between {low:.1f} and {high:.1f}: {self.counts[b]}.\n"
                     f"Total gain each bid would have earned over those rounds:\n{gains_text(self.totals[b])}"
                 )
+                if self.recent:
+                    last = self.past_gains[b][-self.recent:]
+                    context += (f"\nGain each bid would have earned over the most recent {len(last)} of those rounds:\n"
+                                f"{gains_text(np.sum(last, axis=0))}")
         if menu is not None:
             context += f"\n\nThis round's rules (what happens for each bid):\n{menu_text(menu)}"
         # the question goes last so the log prefix stays the same between calls
@@ -229,6 +306,7 @@ class LLMBuyer:
         b = value_bin(value)
         self.totals[b] += utility_of_each_bid
         self.counts[b] += 1
+        self.past_gains[b].append(np.array(utility_of_each_bid))
         self.log_lines.append(
             f"Round {self.round + 1}: value {value:.2f}, you bid {BIDS[self.last_bid]:.1f}, "
             f"gain {utility_of_each_bid[self.last_bid]:.2f}. Gains: {short_gains_text(utility_of_each_bid)}"
@@ -243,11 +321,15 @@ class LLMBuyer:
         }
 
 
-def llm_buyer(chat, history="totals", warned=False, rules=False):
+def llm_buyer(chat, history="totals", warned=False, rules=False, recent=0):
     """Make a buyer class that play() can use, for this model and history format.
-    With rules=True it is shown each round's menu before bidding, like the myopic buyer."""
+    With rules=True it is shown each round's menu before bidding, like the myopic buyer.
+    With recent=k (totals only) it also sees each bid's gain over the last k rounds in its value range."""
     if history not in ("totals", "log"):
         raise ValueError(f"unknown history format: {history}")
-    name = f"llm_{chat.label}_{history}" + ("_warned" if warned else "") + ("_rules" if rules else "")
-    attrs = {"name": name, "chat": chat, "history": history, "warned": warned, "sees_rules": rules}
+    if recent and history != "totals":
+        raise ValueError("recent gains are shown only with the totals history")
+    name = (f"llm_{chat.label}_{history}" + ("_warned" if warned else "") + ("_rules" if rules else "")
+            + (f"_recent{recent}" if recent else ""))
+    attrs = {"name": name, "chat": chat, "history": history, "warned": warned, "sees_rules": rules, "recent": recent}
     return type("LLMBuyerFor", (LLMBuyer,), attrs)

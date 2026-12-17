@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast  # noqa: E402
-from drain.llm_buyer import AnthropicChat, OllamaChat, llm_buyer  # noqa: E402
+from drain.llm_buyer import AnthropicChat, OllamaChat, OpenRouterChat, llm_buyer  # noqa: E402
 from drain.run import play  # noqa: E402
 from drain.sellers import BaitThenCharge, FixedPrice, PayYourBid  # noqa: E402
 
@@ -49,18 +49,23 @@ def main():
     parser.add_argument("--warned", action="store_true", help="add a warning about bait to the prompt")
     parser.add_argument("--rules", action="store_true", help="show the buyer each round's menu before it bids")
     parser.add_argument("--tag", default="", help="added to the output file name")
-    parser.add_argument("--provider", choices=["ollama", "anthropic"], default="ollama",
-                        help="anthropic: a Claude model through the API (ignores --temperature and --context)")
-    parser.add_argument("--max-dollars", type=float, default=0.5, help="anthropic only: stop once this process has spent this much")
+    parser.add_argument("--provider", choices=["ollama", "anthropic", "openrouter"], default="ollama",
+                        help="anthropic: a Claude model through the API (ignores --temperature and --context); "
+                             "openrouter: any model on OpenRouter (ignores --context)")
+    parser.add_argument("--recent", type=int, default=0, help="totals only: also show each bid's gain over the last k rounds")
+    parser.add_argument("--first-seed", type=int, default=0, help="run seeds first-seed .. first-seed + seeds - 1")
+    parser.add_argument("--max-dollars", type=float, default=0.5, help="anthropic and openrouter: stop once this process has spent this much")
     parser.add_argument("--outdir", default=str(RESULTS), help="folder for the output file")
     args = parser.parse_args()
 
     if args.provider == "anthropic":
         chat = AnthropicChat(args.model, max_dollars=args.max_dollars)
+    elif args.provider == "openrouter":
+        chat = OpenRouterChat(args.model, temperature=args.temperature, max_dollars=args.max_dollars)
     else:
         chat = OllamaChat(args.model, temperature=args.temperature, context_tokens=args.context)
     formats = ["totals", "log"] if args.history == "both" else [args.history]
-    buyers = [llm_buyer(chat, f, args.warned, args.rules) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast, BidYourValue]
+    buyers = [llm_buyer(chat, f, args.warned, args.rules, args.recent) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast, BidYourValue]
     sellers = [make_seller(spec) for spec in args.sellers.split(",")]
 
     outdir = Path(args.outdir)
@@ -77,7 +82,7 @@ def main():
     print(f"{'seller':<24}{'buyer':<34}{'revenue':>9}{'buyer util':>12}{'mean-based':>12}{'bad':>5}{'s/round':>9}")
     for seller in sellers:
         for buyer in buyers:
-            for seed in range(args.seeds):
+            for seed in range(args.first_seed, args.first_seed + args.seeds):
                 if (seller.name, buyer.name, seed) not in done:
                     runs.append(play(seller, buyer, args.rounds, seed))
                     out.write_text(json.dumps(runs))  # save after every run
@@ -90,9 +95,11 @@ def main():
                   f"{np.mean([r['mean_based_score'] for r in batch]):>12.2f}{bad:>5}{secs:>9.2f}")
 
     print(f"\nSaved {len(runs)} runs to {out}")
-    if args.provider == "anthropic":
+    if args.provider in ("anthropic", "openrouter"):
         print(f"API use this process: {chat.input_tokens} input and {chat.output_tokens} output tokens, "
               f"${chat.dollars():.3f}, {chat.refusals} refusals")
+    if args.provider == "openrouter":
+        print(f"Providers: {chat.providers}")
 
 
 if __name__ == "__main__":
