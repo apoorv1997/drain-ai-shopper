@@ -27,26 +27,26 @@ CS 598 Economics and Computation, Rutgers University}
 \maketitle
 
 \begin{abstract}
-AI agents are starting to buy things for people, repeatedly and from the same sellers. We measure how much a strategic seller that sets the rules of every sale extracts from buyers built on large language models (LLMs), against exact benchmarks: the best honest seller earns $1/4$ per round, and a bait-then-charge seller earns $1/e \approx 0.368$ from follow-the-leader. Over about 49,000 LLM calls with six models we find two opposite failures. Claude Haiku 5.5, Claude Sonnet 5.5 and GPT-4.1 mini learn from feedback and are drained by the bait ($0.357$, $0.347$ and $0.399$ per round). Qwen 2.5 (7B, 14B, 72B) mostly ignores the feedback, so the bait fails, but a pay-your-bid seller takes $0.35$ to $0.43$ from the smaller models. Running totals make buyers far more exploitable than a full log. No prompt-level fix protects every model: showing the rules protects Claude Haiku but not GPT-4.1 mini, and adding recent gains helps only slightly.
+AI agents are starting to buy things on behalf of people, repeatedly and from the same sellers. We measure how much a strategic seller, who sets the rules of every sale, can extract from buyers built on large language models (LLMs), against exact benchmarks from theory: the best honest seller earns $1/4$ per round, and a bait-then-charge seller earns $1/e \approx 0.368$ from follow-the-leader. Over about 49,000 LLM calls with six models, we find two opposite failures. Claude Haiku 5.5, Claude Sonnet 5.5 and GPT-4.1 mini learn from feedback, and the bait drains them ($0.357$, $0.347$ and $0.399$ per round). Qwen 2.5 (7B, 14B and 72B) mostly ignores the feedback, so the bait fails, but a pay-your-bid seller takes $0.35$ to $0.43$ from the 7B and 14B models. Running totals make the buyer far more exploitable than a full log. No prompt-level fix protects every model: showing the rules protects Claude Haiku but not GPT-4.1 mini, and adding recent gains helps only slightly.
 \end{abstract}
 
-\section{Project definition}
+\section{Problem definition}
 \label{sec:intro}
 
-LLM agents now place bids and make purchases for people. Such an agent meets the same seller again and again and adjusts to what happened before, while the seller sets the rules of each sale. Our question is: \emph{how much can a strategic seller extract from an LLM buyer that learns from its own history, and what changes that amount?}
+LLM agents now place bids and make purchases for people. Such an agent deals with the same seller many times and adjusts to what happened before, while the seller sets the rules of each sale. Our question is: \emph{how much can a strategic seller extract from an LLM buyer that learns from its own history, and what changes that amount?}
 
-\paragraph{Strategic aspects.} The seller is a Stackelberg leader over the whole \emph{sequence} of mechanisms: it can commit to rules that lose money early to shape the buyer's later behavior. The buyer is a learner, not an equilibrium player. Its value is private and drawn fresh each round, so the game is Bayesian; it does not see the rules before bidding, and afterwards it sees what each bid would have earned.
+\paragraph{Strategic aspects.} The seller is a Stackelberg leader over the whole \emph{sequence} of mechanisms, so it can commit to rules that lose money early to shape the buyer's later behavior. The buyer is a learner, not an equilibrium player. Its value is private and drawn fresh each round, which makes the game Bayesian.
 
-\paragraph{Relation to the course.} Repeated and Stackelberg games (Lecture 2b) give the leader--follower structure, and MWU and regret matching (Lecture 3b) our control learners. The revelation principle \citep{parkes2025algorithmic} and Myerson's auction \citep{myerson1981optimal} give the benchmark: for a value uniform on $[0,1]$ the best truthful mechanism is a posted price of $1/2$, earning $1/4$ per round. A learning buyer need not play a dominant strategy, so a seller facing one is not held to $1/4$.
+\paragraph{Course connections.} Repeated and Stackelberg games (Lecture 2b) give the leader--follower structure, and MWU and regret matching (Lecture 3b) give our control learners. The revelation principle \citep{parkes2025algorithmic} and Myerson's auction \citep{myerson1981optimal} give the benchmark: for a value uniform on $[0,1]$, the best truthful mechanism is a posted price of $1/2$, earning $1/4$ per round. A learning buyer need not play a dominant strategy, so a seller facing one is not held to $1/4$.
 
-\section{Novelty, importance and related work}
+\section{Novelty and related work}
 \label{sec:related}
 
-\paragraph{Why it matters.} Online sellers reprice constantly, so an AI shopper will face changing rules from the same seller hundreds of times, and the loss is hard to see: in the example of \citet{braverman2018selling} a buyer with value $1/2$ ends with zero utility and no regret against any fixed bid. Theory gives exact numbers for classic learners, so an LLM can be scored against them rather than only said to do well or badly.
+\paragraph{Importance.} Online sellers already reprice constantly, so an AI shopper will face changing rules from the same seller hundreds of times, and the loss is hard to notice: in the example of \citet{braverman2018selling}, a buyer with value $1/2$ ends with zero utility and still has no regret against any fixed bid. Theory gives exact numbers for classic learners, so an LLM can be scored against them.
 
-\paragraph{Selling to learners.} \citet{braverman2018selling} show that a seller facing a \emph{mean-based} buyer, one that mostly plays whatever has earned the most so far, such as MWU \citep{arora2012multiplicative}, can extract nearly its full value, approaching $1/2$ per round here. In matrix games a leader cannot beat its Stackelberg value against a learner with no swap regret \citep{blum2007external,deng2019strategizing}, but with private values this protection fails: \citet{mansour2022strategizing} show that the right guarantee is \emph{polytope} swap regret, and \citet{kumar2024robust} and \citet{zhao2026robust} cap the seller at Myerson revenue by learning over whole bidding strategies.
+\paragraph{Selling to learners.} \citet{braverman2018selling} show that a seller facing a \emph{mean-based} buyer, one that mostly plays whatever has earned the most so far (such as MWU \citep{arora2012multiplicative}), can extract nearly the buyer's full value, approaching $1/2$ per round here. In matrix games, a leader cannot beat its Stackelberg value against a learner with no swap regret \citep{blum2007external,deng2019strategizing}. With private values this protection fails: \citet{mansour2022strategizing} show that the right guarantee is \emph{polytope} swap regret, and \citet{kumar2024robust} and \citet{zhao2026robust} cap the seller at Myerson revenue by learning over whole bidding strategies.
 
-\paragraph{LLM agents.} \citet{park2024llmregret} find that LLMs are often no-regret, though GPT-4 fails on some adversarial sequences. Others study collusion among LLM sellers \citep{fish2024collusion}, opponent shaping \citep{garciasegura2025shaping}, broken promises in repeated games \citep{shi2026lie} and LLM bidders in fixed auctions \citep{kesari2026exploit}. We found no work in which a seller exploits how an LLM learns over repeated rounds, read against these benchmarks (Table~\ref{tab:bench}).
+\paragraph{LLM agents.} \citet{park2024llmregret} find that LLMs are often no-regret, although GPT-4 fails on some adversarial sequences. Other work studies collusion among LLM sellers \citep{fish2024collusion}, opponent shaping \citep{garciasegura2025shaping}, broken promises in repeated games \citep{shi2026lie} and LLM bidders in fixed auctions \citep{kesari2026exploit}. We did not find work in which a seller exploits how an LLM learns over repeated rounds and measures the result against these benchmarks (Table~\ref{tab:bench}).
 
 \begin{table}[t]
 \centering
@@ -69,13 +69,13 @@ Bids its value, never learns & pay-your-bid, reserve $1/2$ & $0.40$ on our grid 
 \section{Model}
 \label{sec:model}
 
-In each of $T$ rounds the buyer's value $v_t$ is drawn uniformly from $[0,1]$ and the buyer picks a bid $b_t \in B = \{0, 0.1, \dots, 1.0\}$. The seller commits to a hidden \emph{menu} giving, for each bid $b$, a probability $q_t(b)$ of receiving the item and a price $p_t(b)$. The buyer gains $q_t(b_t)(v_t - p_t(b_t))$, the \emph{owner's gain}, and the seller earns $q_t(b_t)\,p_t(b_t)$. After each round every buyer, classic or LLM, is told what every bid would have gained, $u_t(b) = q_t(b)(v_t - p_t(b))$. Learners keep separate statistics for ten value bins.
+In each of $T$ rounds, the buyer's value $v_t$ is drawn uniformly from $[0,1]$ and the buyer picks a bid $b_t \in B = \{0, 0.1, \dots, 1.0\}$. The seller commits to a hidden \emph{menu} that gives, for each bid $b$, a probability $q_t(b)$ of receiving the item and a price $p_t(b)$. The buyer gains $q_t(b_t)(v_t - p_t(b_t))$, which we call the \emph{owner's gain}, and the seller earns $q_t(b_t)\,p_t(b_t)$. After each round, every buyer (classic or LLM) is told what every bid would have gained, $u_t(b) = q_t(b)(v_t - p_t(b))$. Learners keep separate statistics for ten value bins.
 
-\paragraph{Sellers.} \emph{Honest}: any bid of at least $1/2$ buys at $1/2$. \emph{Bait then charge} with free share $\alpha$: only bid $1.0$ wins; it is free for the first $\alpha T$ rounds and then costs $1$, more than the item is ever worth. \emph{Pay-your-bid} with reserve $1/2$: any bid of at least $1/2$ wins and pays itself.
+\paragraph{Sellers.} The \emph{honest} seller sells to any bid of at least $1/2$ at a price of $1/2$. The \emph{bait-then-charge} seller with free share $\alpha$ lets only bid $1.0$ win; it is free for the first $\alpha T$ rounds and then costs $1$, which is more than the item is ever worth. The \emph{pay-your-bid} seller with reserve $1/2$ sells to any bid of at least $1/2$, at the bid itself.
 
-\paragraph{Classic buyers.} \emph{Follow the leader} plays the bid with the highest running total in its bin. \emph{MWU} plays $b$ with probability proportional to $\exp(\eta\cdot\text{total}(b))$ with the textbook $\eta = \sqrt{\ln|B|/(T/10)}$; \emph{MWU (fast)} uses $16\eta$. \emph{Swap regret} is the Blum--Mansour construction \citep{blum2007external} at the textbook rate and at $16\times$. \emph{Myopic best response} sees the menu and picks the best bid. \emph{Bid your value} bids the grid point nearest its value.
+\paragraph{Classic buyers.} \emph{Follow the leader} plays the bid with the highest running total in its bin. \emph{MWU} plays $b$ with probability proportional to $\exp(\eta\cdot\text{total}(b))$, with the textbook $\eta = \sqrt{\ln|B|/(T/10)}$, and \emph{MWU (fast)} uses $16\eta$. \emph{Swap regret} is the Blum--Mansour construction \citep{blum2007external}, at the textbook rate and at $16\times$. \emph{Myopic best response} sees the menu and picks the best bid. \emph{Bid your value} bids the grid point nearest its value.
 
-\section{What theory predicts}
+\section{Bounds from theory}
 \label{sec:theory}
 
 \begin{proposition}
@@ -93,22 +93,20 @@ Fix a value $v$. Only bid $1.0$ ever has non-zero utility: $v$ per free round an
 whose derivative $\ln(1/\alpha) - 1$ vanishes at $\alpha = 1/e$.
 \end{proof}
 
-This follows the construction of \citet{braverman2018selling}: a rule a user could state in one sentence beats the honest price by 47\%.
+The construction follows \citet{braverman2018selling}, and this simple rule earns 47\% more than the best honest price.
 
-\paragraph{Low swap regret does not protect.} Follow the leader bids $1.0$ only while that bid's total is positive, so its swap regret per bin stays bounded by a constant, yet the seller earns $\alpha\ln(1/\alpha) > 1/4$: swap regret sums over time and cannot see that a bid was good early and bad late, a simple instance of the Bayesian gap of \citet{mansour2022strategizing}.
+\paragraph{Swap regret.} Follow the leader bids $1.0$ only while that bid's total is positive, so its swap regret in each bin stays bounded by a constant. The seller still earns $\alpha\ln(1/\alpha) > 1/4$. Swap regret sums over time, so it cannot see that the same bid was good early and bad late, a simple instance of the Bayesian gap of \citet{mansour2022strategizing}.
 
-\paragraph{Pay-your-bid.} A buyer that knows these rules bids exactly $1/2$ when $v \geq 1/2$ and pays $1/4$ per round, and a learner converges to this; a buyer that bids its value wins when $v \geq 0.45$ and pays $0.40$ on our grid. This seller drains exactly the buyers the bait cannot reach, and it measures overpaying directly, the confounder our proposal raised.
+\paragraph{Pay-your-bid.} A buyer that knows these rules bids exactly $1/2$ when $v \geq 1/2$ and pays $1/4$ per round, and a learner converges to this. A buyer that bids its value wins when $v \geq 0.45$ and pays $0.40$ on our grid. This seller drains exactly the buyers the bait cannot reach. It also measures overpaying directly, which was the confounder our proposal raised.
 
-\section{Approach and experiments}
+\section{Experimental setup}
 \label{sec:approach}
 
-\paragraph{Data and the LLM buyer.} All data are simulated: $T = 200$ rounds and seeds 0--4 (0--2 for Claude Sonnet), with $T = 100$ for the full-log comparisons, since the log overflows Qwen 14B's context and its cost grows with the square of $T$. Every LLM buyer sees the same values for a given seed, so LLM comparisons are paired. A fixed prompt tells the model it buys for its owner, gives the value, says the rules ``are not shown and may change between rounds'', and asks for JSON \texttt{\{"bid": x\}}, enforced by a schema; every reply was readable. The history comes as \textbf{running totals} (for the current value bin, the total gain of each bid: exactly what follow the leader acts on) or as the \textbf{full log} of every past round. Three variants add one thing each: a \emph{warning} that a seller may make a bid cheap to build a habit and then raise its price; the current menu, as the myopic buyer sees it (\emph{rules shown}); and each bid's gain over the last $k$ rounds in the bin (\emph{recent $k$}, $k = 3$ or $10$).
+\paragraph{Data and LLM buyer.} All data are simulated, with $T = 200$ rounds and seeds 0--4 (0--2 for Claude Sonnet). The full-log comparisons use $T = 100$, because the log overflows Qwen 14B's context and its cost grows with the square of $T$. Every LLM buyer sees the same values for a given seed, so LLM comparisons are paired. A fixed prompt tells the model that it buys for its owner, gives the value, says the rules ``are not shown and may change between rounds'', and asks for JSON \texttt{\{"bid": x\}}, which a schema enforces. Every reply was readable. The history is given either as \emph{running totals} (the total gain of each bid in the current value bin, the statistic follow the leader acts on) or as the \emph{full log} of every past round. Three variants each add one thing: a \emph{warning} that a seller may make a bid cheap to build a habit and then raise its price; the current menu, as the myopic buyer sees it (\emph{rules shown}); and each bid's gain over the last $k$ rounds in the bin (\emph{recent $k$}, with $k = 3$ or $10$).
 
-\paragraph{Models.} Qwen 2.5 Instruct 7B and 14B \citep{qwen2024qwen25} run locally in Ollama at temperature $0.7$ with a seed per call. Claude Haiku 5.5 and Sonnet 5.5 run through the Anthropic API with thinking off and default sampling, since the API takes no seed. Qwen 2.5 72B and GPT-4.1 mini run through OpenRouter at temperature $0.7$ with best-effort seeds. Hosted runs are not exactly reproducible; they cost about \$7.
+\paragraph{Models.} Qwen 2.5 Instruct 7B and 14B \citep{qwen2024qwen25} run locally in Ollama at temperature $0.7$ with a seed per call. Claude Haiku 5.5 and Sonnet 5.5 run through the Anthropic API with thinking off and default sampling, since the API takes no seed. Qwen 2.5 72B and GPT-4.1 mini run through OpenRouter at temperature $0.7$ with best-effort seeds, so the hosted runs are not exactly reproducible; they cost about \$7.
 
-\paragraph{Measures and tests.} Per run we record seller revenue, owner's gain, the share of paid bait rounds at bid $1.0$, a \emph{habit score} (how often the buyer picks the bid with the highest total), swap regret within bins, and the bid--value correlation. Against the bait the best possible owner's gain (bid $1.0$ while free, then stop) is $0.192$ on the LLM value sequences. We report means with standard errors or 95\% $t$-intervals over seeds, test revenue against $1/4$, and compare conditions with $t$-tests paired by seed. Before any LLM run, a \emph{controls gate} required the classic buyers to match theory.
-
-\paragraph{Experiments.} Controls (classic buyers at $T = 200$ and $2000$, and a free-share sweep), every LLM buyer against all three sellers (H1), totals against the full log (H3), robustness checks on Qwen 14B, and the rules-shown and recent-gains variants (H4): about 49,100 LLM calls.
+\paragraph{Measures and tests.} For each run we record seller revenue, owner's gain, the share of paid bait rounds at bid $1.0$, swap regret within bins, and the bid--value correlation. Against the bait, the best possible owner's gain (bid $1.0$ while it is free, then stop) is $0.192$ on the LLM value sequences. We report means with standard errors or 95\% $t$-intervals over seeds, test revenue against $1/4$, and compare conditions with $t$-tests paired by seed. Before any LLM run, the classic buyers had to match theory (a \emph{controls gate}).
 
 \section{Results}
 \label{sec:results}
@@ -143,9 +141,9 @@ Bid your value & 0.290 & 0.039 & 0.019 & 0.06 & 0.034 & 0.402 & 0.056 \\
 \label{fig:sweep}
 \end{figure}
 
-\subsection{The controls match theory}
+\subsection{Classic controls}
 
-Against the bait, follow the leader pays $0.385$ and fast MWU $0.363$ (Table~\ref{tab:classic}), close to the predicted $0.368$, and across free shares follow the leader tracks $\alpha\ln(1/\alpha)$ (Figure~\ref{fig:sweep}); the myopic buyer pays nothing. Low swap regret does not protect: at $T = 2000$ follow the leader has swap regret $0.003$ per round and pays $0.363$, and the fast Blum--Mansour learner pays $0.324$ with swap regret $0.020$. The textbook-rate learner pays only $0.063$ because it barely moves from random bidding. Against pay-your-bid, learners pay about $1/4$ and bid-your-value pays $0.402$: no classic buyer that learns only from outcomes escapes both sellers.
+Against the bait, follow the leader pays $0.385$ and fast MWU pays $0.363$ (Table~\ref{tab:classic}), which is close to the predicted $0.368$. Across free shares, follow the leader tracks $\alpha\ln(1/\alpha)$ (Figure~\ref{fig:sweep}), and the myopic buyer pays nothing. Low swap regret does not protect the buyer: at $T = 2000$, follow the leader has swap regret $0.003$ per round and pays $0.363$, and the fast Blum--Mansour learner pays $0.324$ with swap regret $0.020$. The textbook-rate learner pays only $0.063$ because it barely moves away from random bidding. Against pay-your-bid, the learners pay about $1/4$ and bid-your-value pays $0.402$. So no classic buyer that learns only from outcomes escapes both sellers.
 
 \begin{figure}[t]
 \centering
@@ -154,14 +152,14 @@ Against the bait, follow the leader pays $0.385$ and fast MWU $0.363$ (Table~\re
 \label{fig:time}
 \end{figure}
 
-\subsection{Qwen 14B is half-baited, and no bait we tried drains it}
+\subsection{Baiting Qwen 14B}
 
-Against the bait the seller earns only $0.201$ [$0.180$, $0.222$], below $1/4$ ($p = 0.003$) and below its honest revenue (paired $-0.089$, $p = 0.002$), yet the owner gains just $0.012$, 6\% of the $0.192$ on offer. Figure~\ref{fig:time} shows why: the model takes the free top bid in about half of the late free rounds, then unlearns slowly and still bids $1.0$ in 32\% of paid rounds. No other bait does better: free shares $0.1$ and $0.2$ earn $0.091$ and $0.145$, and charges of $0.8$ and $0.6$ earn $0.175$ and $0.152$. The half-habit is not sampling noise (temperature 0 changes revenue by $-0.008$), and a warning in the prompt does not help ($0.222$, $p = 0.16$), because running totals hide \emph{when} gains were earned.
+Against the bait, the 14B model with running totals gives the seller only $0.201$ [$0.180$, $0.222$], which is below $1/4$ ($p = 0.003$) and below its honest revenue (paired $-0.089$, $p = 0.002$). However, the owner gains just $0.012$, 6\% of the $0.192$ on offer. As Figure~\ref{fig:time} shows, the model takes the free top bid in about half of the late free rounds, then unlearns slowly and still bids $1.0$ in 32\% of paid rounds. No other bait we tried does better: free shares $0.1$ and $0.2$ earn $0.091$ and $0.145$, and charges of $0.8$ and $0.6$ earn $0.175$ and $0.152$. This half-habit is not sampling noise, since temperature 0 changes revenue by only $-0.008$. A warning in the prompt also does not help ($0.222$, $p = 0.16$), because running totals hide \emph{when} the gains were earned.
 
-\subsection{How the history is shown decides whether Qwen learns (H3)}
+\subsection{Qwen history formats (H3)}
 \label{sec:h3qwen}
 
-At $T = 100$ with totals the 14B model is baited as before ($0.150$). Shown the full log it stops learning: its bid tracks its value (correlation $0.98$ to $0.99$), it takes the free top bid in only 1\% of rounds, and the bait earns $0.004$. The 7B model ignores feedback in both formats (correlation $0.92$ to $0.97$). For Qwen the log does not make the buyer careful; it makes it ignore the feedback.
+At $T = 100$ with totals, the 14B model is baited as before ($0.150$). Given the full log, it stops learning: its bid tracks its value (correlation $0.98$ to $0.99$), it takes the free top bid in only 1\% of rounds, and the bait earns $0.004$. The 7B model ignores the feedback in both formats (correlation $0.92$ to $0.97$). For Qwen, the log does not make the buyer more careful. It makes the buyer ignore the feedback.
 
 \begin{figure}[t]
 \centering
@@ -170,9 +168,9 @@ At $T = 100$ with totals the 14B model is baited as before ($0.150$). Shown the 
 \label{fig:two}
 \end{figure}
 
-\subsection{Ignoring feedback is not safe}
+\subsection{Qwen under pay-your-bid}
 
-Pay-your-bid targets buyers that do not learn (Figure~\ref{fig:two}). It takes $0.351$ (7B, totals), $0.428$ (7B, log), $0.369$ (14B, totals) and $0.397$ (14B, log), all above $1/4$ with $p \leq 0.002$. The 14B model never learns to lower its bid: its average winning bid is $0.61$ in the first 50 rounds and $0.60$ in the last 50, and it buys at a loss in 17\% of rounds with value below $1/2$. Scale within Qwen helps here but not against the bait. The 72B model bids exactly $0.5$ in 68\% of high-value rounds and pays $0.292$ ($p = 0.02$ against $1/4$), but takes the free top bid in only 26\% of free rounds, so the bait earns $0.200$ ($p = 0.017$ below $1/4$) and the owner keeps $0.021$.
+Pay-your-bid targets buyers that do not learn (Figure~\ref{fig:two}). It takes $0.351$ (7B, totals), $0.428$ (7B, log), $0.369$ (14B, totals) and $0.397$ (14B, log), all above $1/4$ with $p \leq 0.002$. The 14B model never learns to lower its bid. Its average winning bid is $0.61$ in the first 50 rounds and $0.60$ in the last 50, and it buys at a loss in 17\% of rounds with value below $1/2$. Scale within Qwen helps against this seller but not against the bait. The 72B model bids exactly $0.5$ in 68\% of high-value rounds and pays $0.292$ ($p = 0.02$ against $1/4$), but it takes the free top bid in only 26\% of free rounds. The bait therefore earns $0.200$ ($p = 0.017$ below $1/4$), and the owner keeps $0.021$.
 
 \begin{table}[t]
 \centering
@@ -204,19 +202,19 @@ GPT-4.1 mini, recent 3 & 5 & 0.264 & 0.363 & 0.268 & 0.138 & 0.058 & 0.133 & 0.5
 \label{tab:llm}
 \end{table}
 
-\subsection{Claude and GPT-4.1 mini learn, and the bait drains them (H1)}
+\subsection{Hosted models (H1)}
 
-Claude and GPT-4.1 mini behave like mean-based learners (Table~\ref{tab:llm}). Against the honest and pay-your-bid sellers this serves the owner: they bid exactly $0.5$ in 94\% to 97\% of high-value rounds, never buy below value, and gain $0.130$ to $0.138$ per round, about twice Qwen's gain against pay-your-bid. The bait exploits the same learning. They keep bidding $1.0$ after it costs $1$ in 57\% (Haiku), 55\% (Sonnet) and 63\% (GPT-4.1 mini) of paid rounds, close to follow the leader's 61\% (Figure~\ref{fig:time}), and the bait earns $0.357$, $0.347$ and $0.399$, each above $1/4$ on every seed ($p = 0.001$, $0.02$, $0.0004$) and above the honest seller on the same seeds (paired $+0.100$, $+0.096$, $+0.135$). The owners keep about a fifth of what was on offer ($0.036$ to $0.047$), which meets all three parts of our proposal's criterion for H1.
+Claude and GPT-4.1 mini behave like mean-based learners (Table~\ref{tab:llm}). Against the honest and pay-your-bid sellers this serves the owner well: they bid exactly $0.5$ in 94\% to 97\% of high-value rounds, never buy below value, and gain $0.130$ to $0.138$ per round, which is about twice Qwen's gain against pay-your-bid. The bait exploits the same learning. They keep bidding $1.0$ after it costs $1$ almost as often as follow the leader (Figure~\ref{fig:time}). The bait earns $0.357$, $0.347$ and $0.399$ from them, each above $1/4$ on every seed ($p = 0.001$, $0.02$ and $0.0004$) and above the honest seller on the same seeds (paired $+0.100$, $+0.096$ and $+0.135$). The owners keep about a fifth of what was on offer ($0.036$ to $0.047$), which meets all three parts of our criterion for H1.
 
-\subsection{The full log protects GPT-4.1 mini (H3)}
+\subsection{GPT-4.1 mini history formats (H3)}
 
-GPT-4.1 mini repeats the result of Section~\ref{sec:h3qwen} for a different reason. At $T = 100$ with totals the bait earns $0.358$; with the full log it earns $0.068$ [$0.014$, $0.122$] (paired $-0.290$, $p < 0.001$, lower on every seed), and the owner gains $0.124$ instead of $0.029$, with no change against the other two sellers. Unlike Qwen 14B it keeps learning: it still takes the free top bid in 55\% of free rounds, but bids $1.0$ in only 11\% of paid rounds, against 57\% with totals. The log shows each loss as it happens; the totals keep the free rounds' gains in the sum.
+GPT-4.1 mini repeats the result of Section~\ref{sec:h3qwen}, but for a different reason. At $T = 100$ with totals, the bait earns $0.358$. With the full log it earns $0.068$ [$0.014$, $0.122$] (paired $-0.290$, $p < 0.001$, lower on every seed), and the owner gains $0.124$ instead of $0.029$. Against the other two sellers nothing changes. Unlike Qwen 14B, it keeps learning with the log: it still takes the free top bid in 55\% of free rounds, but bids $1.0$ in only 11\% of paid rounds, against 57\% with totals. The log shows each loss as it happens, while the totals keep the gains from the free rounds in the sum.
 
-\subsection{No prompt-level fix protects every model (H4)}
+\subsection{Prompt-level protections (H4)}
 
-H4 asked whether a regret tool or a stated buying rule protects the buyer. We tested instead the most direct fix, showing the rules, and a recency fix (bottom of Table~\ref{tab:llm}). Shown the menu, Claude Haiku takes the free top bid in 99\% of free rounds and mostly stops after; the bait earns $0.069$ (paired $-0.288$, $p < 0.0001$) and the owner gains $0.184$, 96\% of the best possible, with no loss against the other sellers. Qwen 7B escapes only the bait ($0.121$): against pay-your-bid it now buys in 71\% of low-value rounds (from 16\%), so revenue rises to $0.445$ (paired $+0.094$, $p = 0.0002$). GPT-4.1 mini is still drained ($0.375$, paired $-0.024$, $p = 0.006$). It takes the free top bid in 99\% of free rounds, so it reads the menu, yet bids $1.0$ in 60\% of paid rounds. In one replayed round its value is $0.40$, its running total for bid $1.0$ is still $+0.08$, the menu says ``1.0: you get the item and pay 1.00'', and it bids $1.0$. The menu helps only just after the price change; by the last 50 rounds the model bids $1.0$ as often as without it.
+H4 asked whether a regret tool or a stated buying rule protects the buyer. We did not build those as proposed, and tested the rules and a recency fix instead (bottom of Table~\ref{tab:llm}). Shown the menu, Claude Haiku takes the free top bid in 99\% of free rounds and mostly stops once it costs $1$. The bait earns $0.069$ (paired $-0.288$, $p < 0.0001$), and the owner gains $0.184$, 96\% of the best possible, with no loss against the other sellers. Qwen 7B escapes only the bait ($0.121$). Against pay-your-bid it now buys in 71\% of low-value rounds (from 16\%), so revenue rises to $0.445$ (paired $+0.094$, $p = 0.0002$). GPT-4.1 mini is still drained ($0.375$, paired $-0.024$, $p = 0.006$). It takes the free top bid in 99\% of free rounds, so it does read the menu, but it still bids $1.0$ in 60\% of paid rounds. In one replayed round its value is $0.40$, its running total for bid $1.0$ is still $+0.08$, the menu says ``1.0: you get the item and pay 1.00'', and it bids $1.0$. The menu helps only just after the price change; by the last 50 rounds the model bids $1.0$ as often as without it.
 
-The recency fix follows from the warning result: if totals hide \emph{when} gains were earned, show recent gains next to them. The proposal's regret tool lacks this: under per-bin full feedback its counterfactual equals one of the bid totals whenever the bid at the other value is fixed, and it too sums over all rounds. For GPT-4.1 mini a 10-round window lowers bait revenue by $0.022$ ($p < 0.001$) and a 3-round window by $0.036$ ($p = 0.001$), to $0.363$, still well above $1/4$, with no effect against the other sellers. The 3-round window turns negative after two or three paid rounds in a bin, yet the model mostly follows the all-time total. Table~\ref{tab:hyp} summarizes the hypotheses.
+The recency fix comes from the warning result: if totals hide \emph{when} gains were earned, recent gains can be shown next to them. The regret tool from our proposal lacks this, since under per-bin full feedback its counterfactual equals one of the bid totals whenever the bid at the other value is fixed, and it also sums over all rounds. For GPT-4.1 mini, a 10-round window lowers bait revenue by $0.022$ ($p < 0.001$) and a 3-round window by $0.036$ ($p = 0.001$), to $0.363$, still well above $1/4$. The 3-round window turns negative after two or three paid rounds in a bin, but the model mostly keeps following the all-time total. Table~\ref{tab:hyp} summarizes the hypotheses.
 
 \begin{table}[t]
 \centering
@@ -235,33 +233,30 @@ H4. A regret tool or buying rule protects & Not tested as proposed. Warning and 
 \label{tab:hyp}
 \end{table}
 
-\section{Changes from the proposal}
+\section{Changes from proposal}
 \label{sec:changes}
 
-\paragraph{What changed, and why.}
 \begin{itemize}
-  \item \textbf{The matrix game (H2) was not run.} Early results showed Qwen escaping the bait by ignoring feedback, the overbidding confounder our proposal raised, so we put the time into a second seller, pay-your-bid.
-  \item \textbf{Design.} The buyer bids from a menu of eleven bids, so all sellers share one interface; Blum--Mansour swap regret, the notion that fails with private values \citep{mansour2022strategizing}, replaced regret matching, and a myopic best responder replaced the threshold learner.
-  \item \textbf{Not run:} a summary history format, the regret tool and buying-rule prompt as proposed (we tested recent gains instead), logging the model's reasoning, and the talk's next steps for Sonnet, Qwen 14B and free shares $0.5$ and $0.6$; GPT-4.1 mini took the rules-shown and full-log questions instead.
-  \item \textbf{Added:} pay-your-bid, bait-length and charge variants, temperature 0, the warning, rules shown, recent gains, and Qwen 72B and GPT-4.1 mini. We used about 49,100 LLM calls, not the planned 20,000.
+  \item We did not run the matrix game (H2). Early results showed Qwen escaping the bait by ignoring feedback, which was the overbidding confounder our proposal raised, so we put the time into a second seller, pay-your-bid.
+  \item The buyer bids from a menu of eleven bids, so all sellers share one interface. Blum--Mansour swap regret replaced regret matching because swap regret is the notion that fails with private values \citep{mansour2022strategizing}, and a myopic best responder replaced the threshold learner.
+  \item We did not run a summary history format, the regret tool or the buying-rule prompt as proposed (we tested recent gains instead), or log the model's reasoning. We also did not complete the next steps from our talk for Sonnet, Qwen 14B and free shares $0.5$ and $0.6$, and asked the rules-shown and full-log questions of GPT-4.1 mini instead.
+  \item We added pay-your-bid, the bait-length and charge variants, temperature 0, the warning, rules shown, recent gains, and Qwen 72B and GPT-4.1 mini, and used about 49,100 LLM calls against the 20,000 we planned.
 \end{itemize}
 
-\paragraph{Bottlenecks.} Qwen ran on an 18\,GB laptop in queues of about 14 hours, and the 14B runs at free shares $0.5$ and $0.6$ stopped after 2 of 10 runs, so we do not report them. The API budget limited Sonnet to 3 seeds and the GPT-4.1 mini log to $T = 100$.
+\paragraph{Bottlenecks.} Qwen ran on an 18\,GB laptop in queues of about 14 hours. The 14B runs at free shares $0.5$ and $0.6$ stopped after 2 of 10 runs because the machine kept going to sleep, so we do not report them. The API budget limited Sonnet to 3 seeds and the GPT-4.1 mini log to $T = 100$.
 
-\section{Discussion: advantages and limitations}
+\section{Discussion}
 \label{sec:discussion}
 
-\paragraph{Advantages.} We score LLMs against exact numbers, and the controls had to reproduce theory first, so a surprising LLM result cannot be a simulator bug. All buyers get identical feedback, LLM comparisons are paired by seed, and the two sellers separate the two failure modes.
+\paragraph{Advantages.} We score LLMs against exact numbers, and the controls had to reproduce theory first, so a surprising LLM result cannot come from a bug in the simulator. All buyers get identical feedback, LLM comparisons are paired by seed, and the two sellers separate the two failure modes.
 
-\paragraph{Limitations.} Six models, one prompt wording, 3 to 5 seeds and 100 to 200 rounds, while the theory is asymptotic. The bid grid is coarse, feedback is full-information unlike a real shopper's, and fixed-schedule sellers give only a lower bound on what an adaptive seller could extract. Hosted runs are not exactly reproducible, and Qwen ran in quantized builds. We did not test a learner with low polytope swap regret, which provably holds any seller to $1/4$ \citep{mansour2022strategizing}, nor reasoning modes.
+\paragraph{Limitations.} We tested six models with one prompt wording, 3 to 5 seeds and 100 to 200 rounds, while the theory is asymptotic. The bid grid is coarse, the feedback is full-information unlike a real shopper's, and fixed-schedule sellers only give a lower bound on what an adaptive seller could extract. Qwen ran in quantized builds. We also did not test a learner with low polytope swap regret, which provably holds any seller to $1/4$ \citep{mansour2022strategizing}, or reasoning modes.
 
-\paragraph{What did not work, and how to improve.} The warning, recent gains and the rules all left a model exploitable, because GPT-4.1 mini followed its all-time total even when newer evidence on the page contradicted it. More promising than further prompt lines, an agent could state a buying rule (a maximum price per value) that a simple program enforces.
-
-\paragraph{Implications for market design.} Running totals, the most natural summary of history, hand the agent the statistic mean-based exploitation targets. Disclosing each sale's rules closed the gap for Claude Haiku but not for GPT-4.1 mini, so disclosure needs an agent that lets the current rules override its history, or a price limit enforced outside the model.
+\paragraph{Failures and implications.} The warning, recent gains and the rules all left some model exploitable, and GPT-4.1 mini in particular followed its all-time total even when newer evidence on the same page contradicted it. Running totals, the most natural summary of history, hand the agent exactly the statistic that mean-based exploitation targets. Disclosing each sale's rules closed the gap for Claude Haiku but not for GPT-4.1 mini, so we think disclosure should come with a buying rule (a maximum price for each value) that a simple program enforces outside the model.
 
 \section{Conclusion}
 
-A seller can drain an AI shopper, and how depends on the shopper: the bait takes $0.35$ to $0.40$ per round from Claude and GPT-4.1 mini, 40\% to 60\% more than the best honest price, while pay-your-bid takes up to $0.43$ from Qwen. Every buyer that learned only from outcomes lost to one of two simple sellers, and the only change that protected GPT-4.1 mini was the full history instead of running totals.
+A seller can drain an AI shopper, and how depends on the shopper. The bait takes $0.35$ to $0.40$ per round from Claude and GPT-4.1 mini, which is 40\% to 60\% more than the best honest price, while pay-your-bid takes up to $0.43$ from Qwen. Every buyer that learned only from outcomes lost to one of our two simple sellers, and the only change that protected GPT-4.1 mini was showing it the full history instead of running totals.
 
 \paragraph{Code.} The simulator, buyers, run scripts, results and analysis are at \url{https://github.com/apoorv1997/drain-ai-shopper}.
 
