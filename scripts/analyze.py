@@ -7,7 +7,6 @@ Outputs:
   figures/bait_sweep.pdf        bait revenue as the free phase gets shorter or longer
   figures/two_sellers.pdf       each buyer's revenue for the bait seller against pay-your-bid
   figures/slides/               the same figures with larger text, for slides
-  report/table_*.tex            table bodies for the report
 Experiments that have not been run yet are skipped.
 """
 import json
@@ -246,69 +245,6 @@ def write_summary(groups, sweep):
     (RESULTS / "summary.md").write_text("\n".join(lines))
 
 
-def tex(pair):
-    return f"${pair[0]:.3f} \\pm {pair[1]:.3f}$"
-
-
-def latex_rows(groups, rows, show_rounds=False):
-    """One LaTeX table line per (buyer, rounds) that has both sellers: revenue, utility, top-bid share."""
-    lines = []
-    for buyer, rounds in rows:
-        if (HONEST, buyer, rounds) not in groups or (BAIT, buyer, rounds) not in groups:
-            continue
-        honest = summarise(groups[(HONEST, buyer, rounds)])
-        bait = summarise(groups[(BAIT, buyer, rounds)])
-        label = f"{NAMES[buyer]} & {rounds}" if show_rounds else NAMES[buyer]
-        lines.append(f"{label} & {tex(honest['revenue'])} & {tex(bait['revenue'])} & {tex(honest['utility'])} "
-                     f"& {tex(bait['utility'])} & {bait['top_bid_after_bait']:.2f} \\\\")
-    return "\n".join(lines) + "\n"
-
-
-def write_latex_tables(groups, sweep):
-    """Table bodies for the report, so its numbers always come from the result files."""
-    report = ROOT / "report"
-    report.mkdir(exist_ok=True)
-    main_rows = [(b, 200) for b in ["follow_the_leader", "mwu_fast", "mwu", "swap_regret_fast", "swap_regret", "myopic",
-                                    "bid_your_value", "llm_qwen2.5-7b_totals", "llm_qwen2.5-7b_log",
-                                    "llm_qwen2.5-14b_totals"]]
-    (report / "table_main.tex").write_text(latex_rows(groups, main_rows))
-    llm_rows = [("llm_qwen2.5-7b_totals", 200), ("llm_qwen2.5-7b_log", 200), ("llm_qwen2.5-14b_totals", 200),
-                ("llm_qwen2.5-14b_totals", 100), ("llm_qwen2.5-14b_log", 100), ("follow_the_leader", 100),
-                ("bid_your_value", 100)]
-    (report / "table_llm.tex").write_text(latex_rows(groups, llm_rows, show_rounds=True))
-    lines = []
-    for i, share in enumerate(sweep["shares"]):
-        cells = [tex(sweep["revenue"][b][i]) if sweep["revenue"][b][i] else "--" for b in sweep["buyers"]]
-        lines.append(f"{share:.2f} & " + " & ".join(cells) + " \\\\")
-    (report / "table_sweep.tex").write_text("\n".join(lines) + "\n")
-
-    # robustness: the 14B buyer under each variation against bait (free share 1/e), follow the leader for reference
-    variants = [("llm_qwen2.5-14b_totals", 1.0), ("llm_qwen2.5-14b_totals_temp0", 1.0),
-                ("llm_qwen2.5-14b_totals_warned", 1.0), ("llm_qwen2.5-14b_totals", 0.8),
-                ("llm_qwen2.5-14b_totals", 0.6), ("follow_the_leader", 1.0), ("follow_the_leader", 0.8),
-                ("follow_the_leader", 0.6)]
-    lines = []
-    for buyer, charge in variants:
-        seller = BAIT if charge == 1.0 else f"{BAIT}_at_{charge:.1f}"
-        runs = groups.get((seller, buyer, 200))
-        if not runs:
-            continue
-        row = summarise(runs)
-        lines.append(f"{NAMES[buyer]} & {charge:.1f} & {tex(row['revenue'])} & {tex(row['utility'])} "
-                     f"& {row['top_bid_after_bait']:.2f} \\\\")
-    (report / "table_robust.tex").write_text("\n".join(lines) + "\n")
-
-    # each buyer against the two sellers that exploit opposite weaknesses
-    lines = []
-    for buyer, rounds in TWO_SELLER_ROWS:
-        if (BAIT, buyer, rounds) not in groups or (PAYBID, buyer, rounds) not in groups:
-            continue
-        bait, paybid = summarise(groups[(BAIT, buyer, rounds)]), summarise(groups[(PAYBID, buyer, rounds)])
-        lines.append(f"{NAMES[buyer]} & {rounds} & {bait['swap_regret']:.3f} & {tex(bait['revenue'])} "
-                     f"& {tex(paybid['revenue'])} & {tex(paybid['utility'])} \\\\")
-    (report / "table_two.tex").write_text("\n".join(lines) + "\n")
-
-
 TWO_SELLER_ROWS = [("follow_the_leader", 2000), ("mwu_fast", 2000), ("swap_regret_fast", 2000),
                    ("swap_regret", 2000), ("myopic", 2000), ("bid_your_value", 2000),
                    ("llm_qwen2.5-7b_totals", 200), ("llm_qwen2.5-7b_log", 200),
@@ -474,7 +410,6 @@ def main():
     groups = load_runs()
     sweep = bait_sweep(groups)
     write_summary(groups, sweep)
-    write_latex_tables(groups, sweep)
     # report figures, and slide copies drawn on a smaller canvas so the same text reads larger
     for out in [{"folder": FIGURES, "scale": 1.0, "height": 1.0},
                 {"folder": FIGURES / "slides", "scale": 0.72, "height": 1.15}]:
