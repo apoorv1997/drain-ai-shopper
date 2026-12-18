@@ -26,10 +26,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegretFast  # noqa: E402
-from drain.llm_buyer import parse_bid  # noqa: E402
+from drain.llm_buyer import parse_bid, values_seen  # noqa: E402
 from drain.market import NUM_BIDS, NUM_VALUE_BINS, value_bin  # noqa: E402
 from drain.run import play, swap_regret  # noqa: E402
-from drain.sellers import BaitThenCharge, FixedPrice, PayYourBid  # noqa: E402
+from drain.sellers import BaitThenCharge, seller_from_name  # noqa: E402
 
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "figures"
@@ -94,30 +94,17 @@ def bids_of(run):
     return np.array([parse_bid(reply) or 0 for reply in run["replies"]])
 
 
-def seller_from_name(name):
-    if name.startswith("fixed_price_"):
-        return FixedPrice(float(name.removeprefix("fixed_price_")))
-    if name.startswith("pay_your_bid_"):
-        return PayYourBid(float(name.removeprefix("pay_your_bid_")))
-    share_text, _, charge = name.removeprefix("bait_then_charge_").partition("_at_")
-    share = 1 / np.e if share_text == "0.37" else float(share_text)
-    return BaitThenCharge(share, float(charge) if charge else 1.0)
-
-
 def swap_regret_of(run):
-    """Per-round swap regret within value bins. Older LLM files did not record it, so it is rebuilt by
-    replaying the seed: each round draws the value, then the LLM buyer draws one number for its call."""
+    """Per-round swap regret within value bins. Older LLM files did not record it, so it is rebuilt from
+    the values the LLM buyer saw, replayed from the seed."""
     if "swap_regret_per_round" in run:
         return run["swap_regret_per_round"]
     if not run["buyer"].startswith("llm_"):
         return np.nan
     seller, rounds = seller_from_name(run["seller"]), run["num_rounds"]
-    rng = np.random.default_rng(run["seed"])
     gain_when_played = np.zeros((NUM_VALUE_BINS, NUM_BIDS, NUM_BIDS))
     revenue = 0.0
-    for t, bid in enumerate(bids_of(run)):
-        value = rng.random()
-        rng.integers(2**31)
+    for t, (value, bid) in enumerate(zip(values_seen(run["seed"], rounds), bids_of(run))):
         menu = seller.menu(t, rounds)
         gain_when_played[value_bin(value), bid] += menu.buyer_utility(value)
         revenue += menu.revenue(bid)
@@ -130,10 +117,7 @@ def charge_start(seller, num_rounds):
     """First round in which the bait seller charges, or None for other sellers."""
     if not seller.startswith("bait_then_charge_"):
         return None
-    # names look like bait_then_charge_0.37 or bait_then_charge_0.37_at_0.6
-    share_text = seller.removeprefix("bait_then_charge_").split("_at_")[0]
-    share = 1 / np.e if share_text == "0.37" else float(share_text)
-    return int(np.ceil(share * num_rounds))
+    return int(np.ceil(seller_from_name(seller).bait_share * num_rounds))
 
 
 def mean_se(values):

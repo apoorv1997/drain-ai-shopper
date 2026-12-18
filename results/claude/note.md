@@ -4,7 +4,7 @@ Claude Haiku 5.5 and Claude Sonnet 5.5 as LLM buyers, through the Anthropic API,
 
 ## Setup
 
-The prompt, history format (running totals) and reply format are the same as for the Qwen totals runs. The client is `AnthropicChat` in `drain/llm_buyer.py`, used through `--provider anthropic` in `scripts/run_llm.py`. Replies are constrained to `{"bid": number}` with a JSON schema, as Ollama did for Qwen. Thinking is off (`disabled` on Haiku 5.5, `between_tools` on Sonnet 5.5), so the model answers directly like the Qwen models.
+The prompt, history format (running totals) and reply format are the same as for the Qwen totals runs. The client is `AnthropicChat` in `drain/llm_clients.py`, used through `--provider anthropic` in `scripts/run_llm.py`. Replies are constrained to `{"bid": number}` with a JSON schema, as Ollama did for Qwen. Thinking is off (`disabled` on Haiku 5.5, `between_tools` on Sonnet 5.5), so the model answers directly like the Qwen models.
 
 Two differences from the Qwen runs. The current API rejects sampling settings, so Claude runs at its default sampling rather than temperature 0.7. The API also takes no seed, so the runs are not exactly reproducible. The value sequences are the same as in every other LLM run with the same seed (classic buyers draw their own random numbers, so theirs differ), so LLM comparisons are paired by seed.
 

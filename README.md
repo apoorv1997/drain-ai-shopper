@@ -181,9 +181,10 @@ Results go to `results/llm_<model>_<history>_T<rounds>_s<seeds>[_<tag>].json`. E
 | Path | What it does |
 | --- | --- |
 | `drain/market.py` | Bid choices, value ranges, and the per-round menu |
-| `drain/sellers.py` | `FixedPrice`, `BaitThenCharge` and `PayYourBid` |
+| `drain/sellers.py` | `FixedPrice`, `BaitThenCharge` and `PayYourBid`, built from a command-line spec or a saved run's name |
 | `drain/buyers.py` | Classic buyers |
-| `drain/llm_buyer.py` | The LLM buyer, its prompt, reply parsing, and the Ollama client |
+| `drain/llm_buyer.py` | The LLM buyer: its prompt and history formats, reply parsing, and the values it saw, replayed from a seed |
+| `drain/llm_clients.py` | Model clients: Ollama (local), and Anthropic and OpenRouter with a spending cap per process |
 | `drain/run.py` | Plays one seller against one buyer; records revenue, utility, bids, a habit (mean-based) score and swap regret within value bins |
 | `scripts/run_controls.py` | Classic buyers and the controls gate |
 | `scripts/run_llm.py` | One LLM experiment, next to classic buyers on the same seeds |
@@ -191,8 +192,10 @@ Results go to `results/llm_<model>_<history>_T<rounds>_s<seeds>[_<tag>].json`. E
 | `scripts/run_robustness.sh` | Queue: robustness checks on the 14B model |
 | `scripts/run_new_sellers.sh` | Queue: pay-your-bid for every LLM buyer, and longer free phases for the 14B model |
 | `scripts/analyze.py` | Summary, tests, LaTeX tables and figures |
+| `scripts/analyze_llm_extra.py` | Per-seller summaries and paired tests for every LLM run, including the folders below |
 | `tests/check_basics.py` | Checks against hand-computed numbers |
 | `results/` | Saved runs (`*.json`), `summary.md`, queue logs in `logs/` (not tracked) |
+| `results/rules_shown/`, `results/claude/`, `results/more_llms/` | LLM runs that `analyze.py` does not read: rules shown, Claude models, and the OpenRouter models; each has a `note.md` |
 | `figures/` | Report figures; `figures/slides/` has larger-text copies |
 | `report/` | LaTeX report (`main.tex`, `refs.bib`, generated `table_*.tex`) |
 | `docs/PLAN.md` | Step-by-step plan, status, and handoff notes |

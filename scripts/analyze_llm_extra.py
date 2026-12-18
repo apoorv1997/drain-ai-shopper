@@ -19,28 +19,19 @@ from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from drain.llm_buyer import parse_bid  # noqa: E402
+from drain.llm_buyer import parse_bid, values_seen  # noqa: E402
 from drain.market import BIDS  # noqa: E402
-from scripts.run_llm import make_seller  # noqa: E402
+from drain.sellers import seller_from_name  # noqa: E402
 
-SPECS = {"fixed_price_0.5": "honest", "bait_then_charge_0.37": "bait:0.37", "pay_your_bid_0.5": "paybid:0.5"}
-HONEST, BAIT = "fixed_price_0.5", "bait_then_charge_0.37"
+HONEST, BAIT, PAYBID = "fixed_price_0.5", "bait_then_charge_0.37", "pay_your_bid_0.5"
+SELLERS = (HONEST, BAIT, PAYBID)
 SUFFIXES = ("_totals", "_totals_rules", "_totals_recent3", "_totals_recent10", "_log")
-
-
-def values_for(seed, rounds):
-    rng = np.random.default_rng(seed)
-    out = []
-    for _ in range(rounds):
-        out.append(rng.random())
-        rng.integers(2**31)
-    return np.array(out)
 
 
 def describe(run):
     T = run["num_rounds"]
-    seller = make_seller(SPECS[run["seller"]])
-    v = values_for(run["seed"], T)
+    seller = seller_from_name(run["seller"])
+    v = values_seen(run["seed"], T)
     if "bids" in run:
         bids = np.array(run["bids"])
     else:  # older runs saved only the replies; an unreadable reply counted as bid 0
@@ -90,7 +81,7 @@ for f in files:
     if "hwcheck" in f or "temp0" in f:  # same buyer names as the main runs, different settings; kept apart
         continue
     for r in json.loads(Path(f).read_text()):
-        if r["buyer"].startswith("llm_") and r["seller"] in SPECS and r["num_rounds"] in (100, 200) \
+        if r["buyer"].startswith("llm_") and r["seller"] in SELLERS and r["num_rounds"] in (100, 200) \
                 and r["buyer"].endswith(SUFFIXES):
             by_seed = rows.setdefault((r["buyer"], r["seller"], r["num_rounds"]), {})
             assert r["seed"] not in by_seed, f"two runs of {r['buyer']} vs {r['seller']}, seed {r['seed']}"
@@ -121,9 +112,9 @@ for buyer, T in sorted({(b, T) for b, _, T in rows}):
     for extra in ("_rules", "_recent3", "_recent10"):
         if buyer.endswith(extra):
             plain = buyer[: -len(extra)]
-            for seller in SPECS:
+            for seller in SELLERS:
                 compare(buyer, plain, seller, T, f"{buyer} - {plain}")
     if buyer.endswith("_log"):
         totals = buyer[: -len("_log")] + "_totals"
-        for seller in SPECS:
+        for seller in SELLERS:
             compare(buyer, totals, seller, T, f"{buyer} - {totals}")

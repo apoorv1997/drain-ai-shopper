@@ -7,7 +7,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from drain.buyers import BidYourValue, FollowTheLeader, MyopicBestResponse, SwapRegret  # noqa: E402
-from drain.llm_buyer import FixedReply, llm_buyer, parse_bid  # noqa: E402
+from drain.llm_buyer import llm_buyer, parse_bid  # noqa: E402
+from drain.llm_clients import FixedReply  # noqa: E402
 from drain.market import value_bin  # noqa: E402
 from drain.run import play  # noqa: E402
 from drain.sellers import BaitThenCharge, FixedPrice, PayYourBid  # noqa: E402
