@@ -90,12 +90,36 @@ def check_llm_prompt_formats():
     assert "\nRound 1: value 0.62, you bid 0.5, gain 0.12. Gains: 0, 0, 0, 0, 0, 0.12," in buyer.prompt(0.15)
 
 
+def check_llm_rules_prompt():
+    # a buyer shown the rules gets this round's menu in its prompt; the plain buyer does not
+    shown = llm_buyer(FixedReply('{"bid": 0.5}'), "totals", rules=True)
+    assert shown.sees_rules and shown.name.endswith("_rules")
+    text = shown(20, np.random.default_rng(0)).prompt(0.62, BaitThenCharge().menu(0, 20))
+    assert "0.9: you do not get the item\n1.0: you get the item and pay 0.00" in text, text
+    plain = llm_buyer(FixedReply('{"bid": 0.5}'), "totals")
+    assert "you get the item" not in plain(20, np.random.default_rng(0)).prompt(0.62)
+    # play() passes the menu only to a buyer that sees the rules
+    assert play(PayYourBid(0.5), shown, num_rounds=10, seed=0)["bad_replies"] == 0
+
+
+def check_llm_recent_prompt():
+    # with recent=2 the totals prompt adds the sum of each bid's gains over the last 2 rounds in that value range
+    buyer = llm_buyer(FixedReply('{"bid": 1.0}'), "totals", recent=2)(20, np.random.default_rng(0))
+    assert buyer.name.endswith("_recent2")
+    for gain_top in (0.6, -0.4, -0.3):  # three rounds in range 0.6-0.7, then two more elsewhere
+        buyer.choose_bid(0.65)
+        buyer.learn(0.65, np.array([0.0] * 10 + [gain_top]))
+    text = buyer.prompt(0.62)
+    assert "Total gain each bid would have earned over those rounds:\n" in text and "1.0: -0.10" in text, text
+    assert "over the most recent 2 of those rounds:\n" in text and text.rstrip().count("1.0: -0.70") == 1, text
+
+
 if __name__ == "__main__":
     checks = [check_honest_price_earns_a_quarter, check_bait_earns_nothing_from_myopic_buyer,
               check_pay_your_bid, check_follow_the_leader_has_little_swap_regret_against_bait,
               check_value_bins, check_swap_regret_mix_is_a_distribution, check_bid_your_value, check_parse_bid,
               check_llm_buyer_always_top_bid_pays_after_bait, check_llm_buyer_bad_reply_means_no_purchase,
-              check_llm_prompt_formats]
+              check_llm_prompt_formats, check_llm_rules_prompt, check_llm_recent_prompt]
     for check in checks:
         check()
         print(f"ok  {check.__name__}")

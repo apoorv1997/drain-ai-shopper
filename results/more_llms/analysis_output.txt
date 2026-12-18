@@ -1,0 +1,252 @@
+﻿
+llm_claude-haiku-5-5_totals vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.357 [0.320, 0.394] (p vs 1/4 = 0.00136)   utility 0.036 [0.015, 0.057]   unreadable 0
+  top_free 0.52   top_paid 0.57   share_of_best 0.20   buys_when_low 0.19   bids_05_when_high 0.03   mean_winning_bid 1.00   corr_bid_value 0.80
+
+llm_claude-haiku-5-5_totals vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.257 [0.229, 0.284] (p vs 1/4 = 0.549)   utility 0.136 [0.117, 0.156]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.50   corr_bid_value 0.87
+
+llm_claude-haiku-5-5_totals vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.256 [0.231, 0.281] (p vs 1/4 = 0.532)   utility 0.134 [0.114, 0.155]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.50   corr_bid_value 0.87
+
+llm_claude-haiku-5-5_totals_rules vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.069 [0.051, 0.087] (p vs 1/4 = 1.05e-05)   utility 0.184 [0.172, 0.196]   unreadable 0
+  top_free 0.99   top_paid 0.11   share_of_best 1.00   buys_when_low 0.37   bids_05_when_high 0.00   mean_winning_bid 1.00   corr_bid_value 0.21
+
+llm_claude-haiku-5-5_totals_rules vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.270 [0.242, 0.297] (p vs 1/4 = 0.125)   utility 0.138 [0.118, 0.157]   unreadable 0
+  buys_when_low 0.03   bids_05_when_high 0.90   mean_winning_bid 0.52   corr_bid_value 0.85
+
+llm_claude-haiku-5-5_totals_rules vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.268 [0.242, 0.295] (p vs 1/4 = 0.128)   utility 0.133 [0.114, 0.152]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.51   corr_bid_value 0.87
+
+llm_claude-sonnet-5-5_totals vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2]
+  revenue 0.347 [0.284, 0.409] (p vs 1/4 = 0.0219)   utility 0.047 [-0.013, 0.106]   unreadable 0
+  top_free 0.55   top_paid 0.55   share_of_best 0.25   buys_when_low 0.19   bids_05_when_high 0.02   mean_winning_bid 1.00   corr_bid_value 0.86
+
+llm_claude-sonnet-5-5_totals vs fixed_price_0.5, T = 200: seeds [0, 1, 2]
+  revenue 0.251 [0.192, 0.310] (p vs 1/4 = 0.957)   utility 0.134 [0.088, 0.180]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.94   mean_winning_bid 0.51   corr_bid_value 0.91
+
+llm_claude-sonnet-5-5_totals vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2]
+  revenue 0.257 [0.202, 0.311] (p vs 1/4 = 0.644)   utility 0.130 [0.083, 0.176]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.97   mean_winning_bid 0.51   corr_bid_value 0.91
+
+llm_openai-gpt-4.1-mini_log vs bait_then_charge_0.37, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.068 [0.014, 0.122] (p vs 1/4 = 0.000711)   utility 0.124 [0.037, 0.211]   unreadable 0
+  top_free 0.55   top_paid 0.11   share_of_best 0.67   buys_when_low 0.12   bids_05_when_high 0.01   mean_winning_bid 1.00   corr_bid_value 0.41
+
+llm_openai-gpt-4.1-mini_log vs fixed_price_0.5, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.268 [0.253, 0.283] (p vs 1/4 = 0.0288)   utility 0.133 [0.117, 0.149]   unreadable 0
+  buys_when_low 0.02   bids_05_when_high 0.75   mean_winning_bid 0.54   corr_bid_value 0.86
+
+llm_openai-gpt-4.1-mini_log vs pay_your_bid_0.5, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.281 [0.264, 0.298] (p vs 1/4 = 0.00687)   utility 0.123 [0.100, 0.146]   unreadable 0
+  buys_when_low 0.03   bids_05_when_high 0.83   mean_winning_bid 0.52   corr_bid_value 0.87
+
+llm_openai-gpt-4.1-mini_totals vs bait_then_charge_0.37, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.358 [0.338, 0.378] (p vs 1/4 = 0.000125)   utility 0.029 [0.001, 0.057]   unreadable 0
+  top_free 0.71   top_paid 0.57   share_of_best 0.16   buys_when_low 0.42   bids_05_when_high 0.02   mean_winning_bid 1.00   corr_bid_value 0.56
+
+llm_openai-gpt-4.1-mini_totals vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.399 [0.361, 0.437] (p vs 1/4 = 0.00042)   utility 0.041 [0.024, 0.057]   unreadable 0
+  top_free 0.81   top_paid 0.63   share_of_best 0.22   buys_when_low 0.45   bids_05_when_high 0.01   mean_winning_bid 1.00   corr_bid_value 0.61
+
+llm_openai-gpt-4.1-mini_totals vs fixed_price_0.5, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.265 [0.253, 0.277] (p vs 1/4 = 0.0231)   utility 0.133 [0.117, 0.149]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.92   mean_winning_bid 0.52   corr_bid_value 0.83
+
+llm_openai-gpt-4.1-mini_totals vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.264 [0.236, 0.291] (p vs 1/4 = 0.239)   utility 0.138 [0.119, 0.157]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.51   corr_bid_value 0.82
+
+llm_openai-gpt-4.1-mini_totals vs pay_your_bid_0.5, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.275 [0.263, 0.287] (p vs 1/4 = 0.00394)   utility 0.123 [0.107, 0.139]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.92   mean_winning_bid 0.52   corr_bid_value 0.82
+
+llm_openai-gpt-4.1-mini_totals vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.268 [0.241, 0.295] (p vs 1/4 = 0.136)   utility 0.133 [0.114, 0.152]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.51   corr_bid_value 0.81
+
+llm_openai-gpt-4.1-mini_totals_recent10 vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.377 [0.334, 0.420] (p vs 1/4 = 0.00117)   utility 0.050 [0.031, 0.068]   unreadable 0
+  top_free 0.84   top_paid 0.60   share_of_best 0.27   buys_when_low 0.45   bids_05_when_high 0.01   mean_winning_bid 1.00   corr_bid_value 0.58
+
+llm_openai-gpt-4.1-mini_totals_recent10 vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.264 [0.236, 0.291] (p vs 1/4 = 0.239)   utility 0.138 [0.119, 0.157]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.51   corr_bid_value 0.82
+
+llm_openai-gpt-4.1-mini_totals_recent10 vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.268 [0.241, 0.295] (p vs 1/4 = 0.132)   utility 0.133 [0.114, 0.152]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.51   corr_bid_value 0.82
+
+llm_openai-gpt-4.1-mini_totals_recent3 vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.363 [0.326, 0.400] (p vs 1/4 = 0.00105)   utility 0.058 [0.039, 0.077]   unreadable 0
+  top_free 0.84   top_paid 0.58   share_of_best 0.31   buys_when_low 0.43   bids_05_when_high 0.01   mean_winning_bid 1.00   corr_bid_value 0.58
+
+llm_openai-gpt-4.1-mini_totals_recent3 vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.264 [0.236, 0.291] (p vs 1/4 = 0.239)   utility 0.138 [0.119, 0.157]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.51   corr_bid_value 0.78
+
+llm_openai-gpt-4.1-mini_totals_recent3 vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.268 [0.241, 0.295] (p vs 1/4 = 0.134)   utility 0.133 [0.114, 0.152]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.96   mean_winning_bid 0.51   corr_bid_value 0.81
+
+llm_openai-gpt-4.1-mini_totals_rules vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.375 [0.329, 0.421] (p vs 1/4 = 0.00163)   utility 0.083 [0.069, 0.097]   unreadable 0
+  top_free 0.99   top_paid 0.60   share_of_best 0.45   buys_when_low 0.50   bids_05_when_high 0.00   mean_winning_bid 1.00   corr_bid_value 0.56
+
+llm_openai-gpt-4.1-mini_totals_rules vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.271 [0.244, 0.298] (p vs 1/4 = 0.0987)   utility 0.136 [0.117, 0.156]   unreadable 0
+  buys_when_low 0.03   bids_05_when_high 0.98   mean_winning_bid 0.50   corr_bid_value 0.74
+
+llm_openai-gpt-4.1-mini_totals_rules vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.269 [0.243, 0.296] (p vs 1/4 = 0.112)   utility 0.133 [0.113, 0.153]   unreadable 0
+  buys_when_low 0.01   bids_05_when_high 0.97   mean_winning_bid 0.51   corr_bid_value 0.83
+
+llm_qwen-qwen-2.5-72b-instruct_totals vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.200 [0.165, 0.235] (p vs 1/4 = 0.0172)   utility 0.021 [0.012, 0.029]   unreadable 0
+  top_free 0.26   top_paid 0.32   share_of_best 0.11   buys_when_low 0.10   bids_05_when_high 0.06   mean_winning_bid 1.00   corr_bid_value 0.87
+
+llm_qwen-qwen-2.5-72b-instruct_totals vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.265 [0.236, 0.293] (p vs 1/4 = 0.226)   utility 0.138 [0.119, 0.157]   unreadable 0
+  buys_when_low 0.00   bids_05_when_high 0.81   mean_winning_bid 0.55   corr_bid_value 0.88
+
+llm_qwen-qwen-2.5-72b-instruct_totals vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.292 [0.260, 0.324] (p vs 1/4 = 0.0214)   utility 0.114 [0.095, 0.132]   unreadable 0
+  buys_when_low 0.02   bids_05_when_high 0.68   mean_winning_bid 0.55   corr_bid_value 0.88
+
+llm_qwen2.5-14b_log vs bait_then_charge_0.37, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.004 [-0.003, 0.011] (p vs 1/4 = 5.89e-08)   utility 0.002 [-0.004, 0.007]   unreadable 0
+  top_free 0.01   top_paid 0.01   share_of_best 0.01   buys_when_low 0.00   bids_05_when_high 0.11   mean_winning_bid 1.00   corr_bid_value 0.99
+
+llm_qwen2.5-14b_log vs fixed_price_0.5, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.310 [0.288, 0.332] (p vs 1/4 = 0.00162)   utility 0.129 [0.112, 0.146]   unreadable 0
+  buys_when_low 0.19   bids_05_when_high 0.07   mean_winning_bid 0.72   corr_bid_value 0.98
+
+llm_qwen2.5-14b_log vs pay_your_bid_0.5, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.397 [0.368, 0.425] (p vs 1/4 = 0.000143)   utility 0.026 [0.009, 0.044]   unreadable 0
+  buys_when_low 0.11   bids_05_when_high 0.16   mean_winning_bid 0.68   corr_bid_value 0.99
+
+llm_qwen2.5-14b_totals vs bait_then_charge_0.37, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.150 [0.130, 0.170] (p vs 1/4 = 0.000145)   utility 0.023 [-0.005, 0.052]   unreadable 0
+  top_free 0.29   top_paid 0.24   share_of_best 0.13   buys_when_low 0.13   bids_05_when_high 0.02   mean_winning_bid 1.00   corr_bid_value 0.86
+
+llm_qwen2.5-14b_totals vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.201 [0.180, 0.222] (p vs 1/4 = 0.00281)   utility 0.012 [-0.001, 0.024]   unreadable 0
+  top_free 0.37   top_paid 0.32   share_of_best 0.06   buys_when_low 0.22   bids_05_when_high 0.01   mean_winning_bid 1.00   corr_bid_value 0.80
+
+llm_qwen2.5-14b_totals vs fixed_price_0.5, T = 100: seeds [0, 1, 2, 3, 4]
+  revenue 0.292 [0.276, 0.308] (p vs 1/4 = 0.00171)   utility 0.131 [0.115, 0.147]   unreadable 0
+  buys_when_low 0.12   bids_05_when_high 0.30   mean_winning_bid 0.66   corr_bid_value 0.91
+
+llm_qwen2.5-14b_totals vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.290 [0.258, 0.322] (p vs 1/4 = 0.0251)   utility 0.136 [0.116, 0.155]   unreadable 0
+  buys_when_low 0.11   bids_05_when_high 0.36   mean_winning_bid 0.65   corr_bid_value 0.87
+
+llm_qwen2.5-14b_totals vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.369 [0.330, 0.409] (p vs 1/4 = 0.00113)   utility 0.068 [0.061, 0.074]   unreadable 0
+  buys_when_low 0.17   bids_05_when_high 0.44   mean_winning_bid 0.61   corr_bid_value 0.91
+
+llm_qwen2.5-7b_log vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.000 [0.000, 0.000] (p vs 1/4 = 0)   utility 0.002 [-0.001, 0.005]   unreadable 0
+  top_free 0.01   top_paid 0.00   share_of_best 0.01   buys_when_low 0.00   bids_05_when_high 0.08   mean_winning_bid 1.00   corr_bid_value 0.97
+
+llm_qwen2.5-7b_log vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.307 [0.277, 0.336] (p vs 1/4 = 0.00584)   utility 0.130 [0.108, 0.152]   unreadable 0
+  buys_when_low 0.18   bids_05_when_high 0.10   mean_winning_bid 0.72   corr_bid_value 0.94
+
+llm_qwen2.5-7b_log vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.428 [0.384, 0.473] (p vs 1/4 = 0.00036)   utility 0.004 [-0.021, 0.029]   unreadable 0
+  buys_when_low 0.18   bids_05_when_high 0.13   mean_winning_bid 0.70   corr_bid_value 0.93
+
+llm_qwen2.5-7b_totals vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.044 [0.025, 0.063] (p vs 1/4 = 7.78e-06)   utility 0.021 [0.004, 0.038]   unreadable 0
+  top_free 0.08   top_paid 0.07   share_of_best 0.11   buys_when_low 0.00   bids_05_when_high 0.01   mean_winning_bid 1.00   corr_bid_value 0.92
+
+llm_qwen2.5-7b_totals vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.286 [0.256, 0.317] (p vs 1/4 = 0.028)   utility 0.133 [0.111, 0.154]   unreadable 0
+  buys_when_low 0.10   bids_05_when_high 0.27   mean_winning_bid 0.69   corr_bid_value 0.95
+
+llm_qwen2.5-7b_totals vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.351 [0.320, 0.381] (p vs 1/4 = 0.000792)   utility 0.072 [0.055, 0.090]   unreadable 0
+  buys_when_low 0.16   bids_05_when_high 0.62   mean_winning_bid 0.58   corr_bid_value 0.84
+
+llm_qwen2.5-7b_totals_rules vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.121 [0.097, 0.145] (p vs 1/4 = 0.000121)   utility 0.133 [0.114, 0.153]   unreadable 0
+  top_free 0.72   top_paid 0.19   share_of_best 0.72   buys_when_low 0.19   bids_05_when_high 0.00   mean_winning_bid 1.00   corr_bid_value 0.71
+
+llm_qwen2.5-7b_totals_rules vs fixed_price_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.280 [0.250, 0.310] (p vs 1/4 = 0.0501)   utility 0.134 [0.115, 0.153]   unreadable 0
+  buys_when_low 0.07   bids_05_when_high 0.87   mean_winning_bid 0.53   corr_bid_value 0.85
+
+llm_qwen2.5-7b_totals_rules vs pay_your_bid_0.5, T = 200: seeds [0, 1, 2, 3, 4]
+  revenue 0.445 [0.431, 0.458] (p vs 1/4 = 2.29e-06)   utility 0.036 [0.001, 0.071]   unreadable 0
+  buys_when_low 0.71   bids_05_when_high 0.91   mean_winning_bid 0.52   corr_bid_value 0.38
+
+Paired by seed
+  llm_claude-haiku-5-5_totals, T = 200, bait - honest: 0.100 [0.078, 0.123], p = 0.000235, seeds [0, 1, 2, 3, 4]
+  llm_claude-haiku-5-5_totals_rules, T = 200, bait - honest: -0.200 [-0.221, -0.180], p = 1.17e-05, seeds [0, 1, 2, 3, 4]
+  llm_claude-haiku-5-5_totals_rules - llm_claude-haiku-5-5_totals, fixed_price_0.5, T = 200: revenue 0.013 [0.009, 0.017], p = 0.000874, seeds [0, 1, 2, 3, 4]
+                                                                                           utility 0.001 [0.000, 0.002], p = 0.013, seeds [0, 1, 2, 3, 4]
+  llm_claude-haiku-5-5_totals_rules - llm_claude-haiku-5-5_totals, bait_then_charge_0.37, T = 200: revenue -0.288 [-0.316, -0.260], p = 8.48e-06, seeds [0, 1, 2, 3, 4]
+                                                                                                 utility 0.148 [0.138, 0.158], p = 2.19e-06, seeds [0, 1, 2, 3, 4]
+  llm_claude-haiku-5-5_totals_rules - llm_claude-haiku-5-5_totals, pay_your_bid_0.5, T = 200: revenue 0.012 [0.010, 0.014], p = 9.97e-05, seeds [0, 1, 2, 3, 4]
+                                                                                            utility -0.001 [-0.004, 0.001], p = 0.202, seeds [0, 1, 2, 3, 4]
+  llm_claude-sonnet-5-5_totals, T = 200, bait - honest: 0.096 [0.046, 0.146], p = 0.0145, seeds [0, 1, 2]
+  llm_openai-gpt-4.1-mini_log, T = 100, bait - honest: -0.200 [-0.252, -0.148], p = 0.000434, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_log - llm_openai-gpt-4.1-mini_totals, fixed_price_0.5, T = 100: revenue 0.003 [-0.003, 0.009], p = 0.208, seeds [0, 1, 2, 3, 4]
+                                                                                        utility -0.000 [-0.000, 0.000], p = 0.28, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_log - llm_openai-gpt-4.1-mini_totals, bait_then_charge_0.37, T = 100: revenue -0.290 [-0.340, -0.240], p = 8.47e-05, seeds [0, 1, 2, 3, 4]
+                                                                                              utility 0.095 [0.034, 0.156], p = 0.0122, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_log - llm_openai-gpt-4.1-mini_totals, pay_your_bid_0.5, T = 100: revenue 0.006 [-0.009, 0.021], p = 0.328, seeds [0, 1, 2, 3, 4]
+                                                                                         utility -0.000 [-0.013, 0.013], p = 0.977, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals, T = 100, bait - honest: 0.093 [0.075, 0.111], p = 0.000134, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals, T = 200, bait - honest: 0.135 [0.115, 0.156], p = 4.75e-05, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_recent10, T = 200, bait - honest: 0.114 [0.090, 0.137], p = 0.000191, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_recent10 - llm_openai-gpt-4.1-mini_totals, fixed_price_0.5, T = 200: revenue 0.000 [0.000, 0.000], p = nan, seeds [0, 1, 2, 3, 4]
+                                                                                                    utility 0.000 [0.000, 0.000], p = nan, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_recent10 - llm_openai-gpt-4.1-mini_totals, bait_then_charge_0.37, T = 200: revenue -0.022 [-0.028, -0.016], p = 0.000388, seeds [0, 1, 2, 3, 4]
+                                                                                                          utility 0.009 [0.004, 0.014], p = 0.00547, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_recent10 - llm_openai-gpt-4.1-mini_totals, pay_your_bid_0.5, T = 200: revenue 0.000 [-0.000, 0.000], p = 0.374, seeds [0, 1, 2, 3, 4]
+                                                                                                     utility -0.000 [-0.000, 0.000], p = 0.374, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_recent3, T = 200, bait - honest: 0.100 [0.077, 0.122], p = 0.000273, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_recent3 - llm_openai-gpt-4.1-mini_totals, fixed_price_0.5, T = 200: revenue 0.000 [0.000, 0.000], p = nan, seeds [0, 1, 2, 3, 4]
+                                                                                                   utility 0.000 [0.000, 0.000], p = nan, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_recent3 - llm_openai-gpt-4.1-mini_totals, bait_then_charge_0.37, T = 200: revenue -0.036 [-0.048, -0.024], p = 0.00111, seeds [0, 1, 2, 3, 4]
+                                                                                                         utility 0.017 [0.015, 0.020], p = 7.63e-05, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_recent3 - llm_openai-gpt-4.1-mini_totals, pay_your_bid_0.5, T = 200: revenue 0.000 [-0.000, 0.001], p = 0.621, seeds [0, 1, 2, 3, 4]
+                                                                                                    utility -0.000 [-0.001, 0.000], p = 0.621, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_rules, T = 200, bait - honest: 0.104 [0.083, 0.125], p = 0.000155, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_rules - llm_openai-gpt-4.1-mini_totals, fixed_price_0.5, T = 200: revenue 0.007 [0.004, 0.011], p = 0.00541, seeds [0, 1, 2, 3, 4]
+                                                                                                 utility -0.002 [-0.002, -0.001], p = 0.00244, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_rules - llm_openai-gpt-4.1-mini_totals, bait_then_charge_0.37, T = 200: revenue -0.024 [-0.037, -0.011], p = 0.00635, seeds [0, 1, 2, 3, 4]
+                                                                                                       utility 0.042 [0.033, 0.052], p = 0.000283, seeds [0, 1, 2, 3, 4]
+  llm_openai-gpt-4.1-mini_totals_rules - llm_openai-gpt-4.1-mini_totals, pay_your_bid_0.5, T = 200: revenue 0.001 [-0.001, 0.003], p = 0.186, seeds [0, 1, 2, 3, 4]
+                                                                                                  utility -0.000 [-0.002, 0.002], p = 0.889, seeds [0, 1, 2, 3, 4]
+  llm_qwen-qwen-2.5-72b-instruct_totals, T = 200, bait - honest: -0.065 [-0.078, -0.051], p = 0.000212, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-14b_log, T = 100, bait - honest: -0.306 [-0.331, -0.281], p = 4.74e-06, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-14b_log - llm_qwen2.5-14b_totals, fixed_price_0.5, T = 100: revenue 0.018 [0.009, 0.027], p = 0.00605, seeds [0, 1, 2, 3, 4]
+                                                                        utility -0.001 [-0.003, 0.001], p = 0.125, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-14b_log - llm_qwen2.5-14b_totals, bait_then_charge_0.37, T = 100: revenue -0.146 [-0.167, -0.125], p = 4.07e-05, seeds [0, 1, 2, 3, 4]
+                                                                              utility -0.021 [-0.048, 0.005], p = 0.0856, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-14b_totals, T = 100, bait - honest: -0.142 [-0.164, -0.120], p = 5.47e-05, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-14b_totals, T = 200, bait - honest: -0.089 [-0.123, -0.055], p = 0.00193, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_log, T = 200, bait - honest: -0.307 [-0.336, -0.277], p = 8.31e-06, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_log - llm_qwen2.5-7b_totals, fixed_price_0.5, T = 200: revenue 0.020 [0.003, 0.037], p = 0.0333, seeds [0, 1, 2, 3, 4]
+                                                                      utility -0.003 [-0.006, -0.000], p = 0.044, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_log - llm_qwen2.5-7b_totals, bait_then_charge_0.37, T = 200: revenue -0.044 [-0.063, -0.025], p = 0.00321, seeds [0, 1, 2, 3, 4]
+                                                                            utility -0.019 [-0.037, -0.001], p = 0.0397, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_log - llm_qwen2.5-7b_totals, pay_your_bid_0.5, T = 200: revenue 0.078 [0.046, 0.110], p = 0.00251, seeds [0, 1, 2, 3, 4]
+                                                                       utility -0.068 [-0.082, -0.055], p = 0.000154, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_totals, T = 200, bait - honest: -0.242 [-0.265, -0.220], p = 7.56e-06, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_totals_rules, T = 200, bait - honest: -0.159 [-0.184, -0.134], p = 6.5e-05, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_totals_rules - llm_qwen2.5-7b_totals, fixed_price_0.5, T = 200: revenue -0.007 [-0.017, 0.004], p = 0.152, seeds [0, 1, 2, 3, 4]
+                                                                               utility 0.001 [-0.002, 0.004], p = 0.299, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_totals_rules - llm_qwen2.5-7b_totals, bait_then_charge_0.37, T = 200: revenue 0.077 [0.055, 0.099], p = 0.000603, seeds [0, 1, 2, 3, 4]
+                                                                                     utility 0.112 [0.089, 0.135], p = 0.000168, seeds [0, 1, 2, 3, 4]
+  llm_qwen2.5-7b_totals_rules - llm_qwen2.5-7b_totals, pay_your_bid_0.5, T = 200: revenue 0.094 [0.073, 0.115], p = 0.000242, seeds [0, 1, 2, 3, 4]
+                                                                                utility -0.036 [-0.055, -0.017], p = 0.00596, seeds [0, 1, 2, 3, 4]
