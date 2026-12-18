@@ -1,6 +1,6 @@
 # Project plan and handoff
 
-This is the single source of truth for what has been done, what is running, and what is left. It is written so that a teammate, or an AI agent, can take over without other context.
+This is the single source of truth for what has been done, what is running, and what is left. It is written so that a teammate can take over without other context.
 
 - Section 4 lists every step and its status.
 - Section 6 covers the one step still running (S14).
@@ -65,9 +65,9 @@ A buyer who sees through the bait (bids 1.0 while it is free, then stops) earns 
 
 ## 3. Rules for anyone working on this repo
 
-1. **Access.** The GitHub repo (`apoorv1997/drain-ai-shopper`) is private. The owner adds teammates as collaborators. The talk deck is a Claude artifact on the owner's account; teammates see it only if the owner shares it.
-2. **Commits.** Teammates commit under their own names. An AI agent working for the owner commits as the owner: `git -c user.name=apoorv1997 -c user.email=apoorvbankey@gmail.com commit ...`. Never add `Co-Authored-By` lines or AI attribution to commits or pull requests.
-3. **Course AI policy.** AI tools may help, but generated text cannot be submitted as is. Slide and report text written by an agent is a draft; a team member rewords it. The report's Acknowledgments must state which AI tools were used and how. Do not label blocks as AI-written inside the documents.
+1. **Access.** The GitHub repo (`apoorv1997/drain-ai-shopper`) is private. The owner adds teammates as collaborators. The owner shares the talk deck with teammates.
+2. **Commits.** Teammates commit under their own names.
+3. **Course AI policy.** AI tools may be used as tools, but generated text cannot be submitted as is, and the report must state which tools were used and how.
 4. **`notes.md`** is a personal lab log, ignored by git. Never commit it.
 5. **Shared machine.** On the owner's Mac, never stop or slow processes that are not part of this project. The queues wait for free memory on their own.
 6. **Partial results.** Commit figures, tables and `summary.md` only from complete experiments. A partly finished result `.json` may be committed so that someone else can resume it; `analyze.py` leaves 14B sweep points out until all 5 seeds have run.
@@ -95,7 +95,7 @@ A buyer who sees through the bait (bids 1.0 while it is free, then stops) earns 
 | S12 | Hosted model as an extra LLM buyer | Done: Claude Haiku 5.5 (5 seeds) and Sonnet 5.5 (3 seeds), running totals, thinking off. Results and note in `results/claude/` |
 | S13 | Final report polish and submission | Team, before 2026-12-17 |
 | S14 | Pay-your-bid for every LLM buyer; 14B bait at α = 0.5, 0.6 | Pay-your-bid done for all four LLM buyers. α = 0.5, 0.6: 2 of 10 runs done, queue stopped; see Section 6 |
-| S15 | LLM buyer shown each round's menu (`--rules`) | Done for Qwen 7B (`results/rules_shown/`, note in `results/rules_shown_note.md`), Claude Haiku 5.5 (`results/claude/`) and GPT-4.1 mini (`results/more_llms/`). Not in `analyze.py`; summarise with `scripts/analyze_llm_extra.py` |
+| S15 | LLM buyer shown each round's menu (`--rules`) | Done for Qwen 7B (`results/rules_shown/`, note in `results/rules_shown/note.md`), Claude Haiku 5.5 (`results/claude/`) and GPT-4.1 mini (`results/more_llms/`). Not in `analyze.py`; summarise with `scripts/analyze_llm_extra.py` |
 | S16 | More LLM buyers through OpenRouter; H4 protections | Done: Qwen 2.5 72B and GPT-4.1 mini (totals, 5 seeds, 3 sellers); GPT-4.1 mini with rules shown, with recent gains (`--recent 3`, `--recent 10`), and totals vs full log at T = 100. Results and note in `results/more_llms/` |
 
 ## 5. Results so far
@@ -142,7 +142,7 @@ T = 200 and 5 seeds unless noted. The full tables, with standard errors, 95% int
   - Pay-your-bid takes 0.35–0.43 per round from every LLM buyer (7B totals 0.351, 7B log 0.428, 14B totals 0.369, 14B log 0.397; all p ≤ 0.001 against 1/4), while learners pay 1/4.
   - The 14B model's average winning bid is 0.61 in both the first and the last 50 rounds: it never learns to bid the reserve.
 - **F8. Overall.** Every buyer that learns only from outcomes loses to one of the two sellers. Only the myopic buyer, which reads the rules, is safe from both.
-- **F9. Hosted models are drained, Qwen is not** (S12, S16; `results/claude/claude_note.md`, `results/more_llms/note.md`).
+- **F9. Hosted models are drained, Qwen is not** (S12, S16; `results/claude/note.md`, `results/more_llms/note.md`).
   - With totals, bait earns 0.357 from Claude Haiku 5.5, 0.347 from Claude Sonnet 5.5 and 0.399 from GPT-4.1 mini, against 0.385 from follow the leader.
   - Qwen 72B escapes like 7B and 14B (0.200): it takes the free item in only 26% of free rounds. Unlike them it is mostly safe against pay-your-bid (0.292).
 - **F10. Protections (H4) depend on the model** (S15, S16).
@@ -216,7 +216,7 @@ Different hardware gives the same seeds and prompts, but the model's sampling ca
 **A new seller.**
 
 1. Add a class to `drain/sellers.py` with a `name` and `menu(round_index, num_rounds) -> Menu`. A `Menu` holds `win_prob` and `price`, one entry per bid.
-2. Give it a short spec in `make_seller` in `scripts/run_llm.py`, as was done for `paybid:R`.
+2. Give it a short spec in `seller_from_spec` in `drain/sellers.py` (used by `scripts/run_llm.py`), as was done for `paybid:R`, and a branch in `seller_from_name` there so the analysis can rebuild it.
 3. Teach `seller_from_name` in `scripts/analyze.py` its name. Swap regret for old LLM files is rebuilt from it.
 4. Add it to `sellers` in `scripts/run_controls.py` and run `python3 scripts/run_controls.py`. This shows what the classic buyers pay in about 10 seconds; do it before spending hours on LLM runs.
 5. Add a check with a hand-computed number to `tests/check_basics.py`, and add the check to the list at the bottom of that file.
@@ -266,7 +266,7 @@ python3 scripts/run_llm.py --model <ollama model> --history totals|log|both --ro
 
 **Design:**
 
-- Add a client class to `drain/llm_buyer.py` with the same interface as `OllamaChat`: a `label` attribute and an `ask(system, user, seed) -> str` method that returns the reply text.
+- Add a client class to `drain/llm_clients.py` with the same interface as `OllamaChat`: a `label` attribute and an `ask(system, user, seed) -> str` method that returns the reply text.
   - Read the API key from an environment variable. Never commit it.
   - Retry on rate-limit and server errors with backoff.
   - Hosted APIs may ignore seeds; say in the report that these runs are not exactly reproducible.

@@ -1,4 +1,4 @@
-﻿
+
 llm_claude-haiku-5-5_totals vs bait_then_charge_0.37, T = 200: seeds [0, 1, 2, 3, 4]
   revenue 0.357 [0.320, 0.394] (p vs 1/4 = 0.00136)   utility 0.036 [0.015, 0.057]   unreadable 0
   top_free 0.52   top_paid 0.57   share_of_best 0.20   buys_when_low 0.19   bids_05_when_high 0.03   mean_winning_bid 1.00   corr_bid_value 0.80

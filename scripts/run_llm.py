@@ -13,27 +13,12 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from drain.buyers import BidYourValue, FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast  # noqa: E402
-from drain.llm_buyer import AnthropicChat, OllamaChat, OpenRouterChat, llm_buyer  # noqa: E402
+from drain.llm_buyer import llm_buyer  # noqa: E402
+from drain.llm_clients import AnthropicChat, OllamaChat, OpenRouterChat  # noqa: E402
 from drain.run import play  # noqa: E402
-from drain.sellers import BaitThenCharge, FixedPrice, PayYourBid  # noqa: E402
+from drain.sellers import seller_from_spec  # noqa: E402
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
-
-
-def make_seller(spec):
-    """'honest' is a posted price of 0.5; 'bait:0.2' gives the top bid free for the first 20% of rounds,
-    then charges 1; 'bait:0.37:0.6' charges 0.6 instead; 'paybid:0.5' makes the buyer pay its bid,
-    with a reserve of 0.5."""
-    if spec == "honest":
-        return FixedPrice(0.5)
-    if spec.startswith("bait:"):
-        parts = spec.split(":")
-        share = float(parts[1])
-        charge = float(parts[2]) if len(parts) > 2 else 1.0
-        return BaitThenCharge(1 / np.e if abs(share - 0.37) < 1e-9 else share, charge)
-    if spec.startswith("paybid:"):
-        return PayYourBid(float(spec.split(":")[1]))
-    raise ValueError(f"unknown seller: {spec}")
 
 
 def main():
@@ -66,7 +51,7 @@ def main():
         chat = OllamaChat(args.model, temperature=args.temperature, context_tokens=args.context)
     formats = ["totals", "log"] if args.history == "both" else [args.history]
     buyers = [llm_buyer(chat, f, args.warned, args.rules, args.recent) for f in formats] + [FollowTheLeader, MWUFast, SwapRegret, SwapRegretFast, BidYourValue]
-    sellers = [make_seller(spec) for spec in args.sellers.split(",")]
+    sellers = [seller_from_spec(spec) for spec in args.sellers.split(",")]
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
