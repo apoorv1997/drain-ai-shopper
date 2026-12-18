@@ -204,9 +204,9 @@ Different hardware gives the same seeds and prompts, but the model's sampling ca
    - `figures/bait_sweep.png` now has 14B points at 0.5 and 0.6. If a label overlaps, adjust the `nudge` values in `figure_bait_sweep`.
 4. Update the report text (`report/main.tex`):
    - "Changing the length of the free phase" paragraph: add α = 0.5 and 0.6.
-5. Build with `cd report && latexmk -pdf main.tex`. The PDF must stay at 8 pages or fewer; shrink a figure's `width=` if it grows.
+5. Build with `cd report && latexmk -pdf main.tex`. The report's tables are written in `main.tex`, so update their numbers by hand from `results/summary.md` and `scripts/analyze_llm_extra.py`.
 6. Update this file's Section 5 table and F4/F7, and the README results table.
-7. Commit the result files with the regenerated summary, figures and tables, then push.
+7. Commit the result files with the regenerated summary and figures, then push.
 8. Deck, owner only:
    - Upload `figures/slides/bait_sweep.png` and swap it into the "sweep" slide.
    - Update the first card: "Free for 10–37%" becomes "Free for 10–60%", with the new revenues.

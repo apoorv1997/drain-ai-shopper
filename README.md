@@ -33,16 +33,22 @@ LLM buyers at 200 rounds; classic buyers at 200 rounds for the bait columns and 
 | Qwen 2.5 7B, running totals | 0.286 | 0.044 | **0.351** | 0.074 |
 | Qwen 2.5 7B, full log | 0.307 | 0.000 | **0.428** | 0.089 |
 | Qwen 2.5 14B, full log (100 rounds) | 0.310 | 0.004 | **0.397** | 0.106 |
+| Qwen 2.5 72B, running totals | 0.265 | 0.200 | **0.292** | 0.077 |
+| Claude Haiku 5.5, running totals | 0.257 | **0.357** | 0.256 | 0.060 |
+| Claude Sonnet 5.5, running totals (3 seeds) | 0.251 | **0.347** | 0.257 | 0.043 |
+| GPT-4.1 mini, running totals | 0.264 | **0.399** | 0.268 | 0.047 |
 
 - **Low swap regret does not protect.** Follow the leader has almost no swap regret within each value bin against the bait, yet pays 0.36–0.39. A swap-regret learner that learns fast enough to learn at all is drained too. This matches Mansour et al. (2022): with a private value, the guarantee needs polytope swap regret.
 - **The 14B model is half-baited.** It learns to bid 1.0 while that bid is free and keeps doing so in 32% of paid rounds. That is not enough for the bait seller to profit (0.201, 95% interval [0.180, 0.222]), but the buyer keeps only about 6% of the 0.185 per round a careful buyer would earn against this seller.
-- **Ignoring feedback is not safe.** The LLM buyers escape the bait mostly by not learning. Pay-your-bid, whose rules never change, takes 0.35–0.43 per round from every LLM buyer (p ≤ 0.001 against 1/4), while learners pay 1/4. The 14B model's average winning bid stays at 0.61 from the first 50 rounds to the last 50.
+- **Hosted models are drained.** Claude Haiku 5.5, Claude Sonnet 5.5 and GPT-4.1 mini follow the running totals like habit learners: the bait earns 0.357, 0.347 and 0.399 from them, above 1/4 on every seed, while they pay about 1/4 to the honest and pay-your-bid sellers.
+- **Ignoring feedback is not safe.** The Qwen buyers, including the 72B model, escape the bait mostly by not learning. Pay-your-bid, whose rules never change, takes 0.35–0.43 per round from the 7B and 14B buyers (p ≤ 0.002 against 1/4), while learners pay 1/4. The 14B model's average winning bid stays at 0.61 from the first 50 rounds to the last 50.
 - **Every buyer that learns only from outcomes loses to one of the two sellers.** Only the myopic buyer, which sees the rules, is safe from both.
-- **How the history is shown decides.** Shown running totals, the 14B model is partly baited (0.150 at 100 rounds). Shown the full log, it bids its value (correlation 0.99) and the bait seller earns 0.004.
+- **How the history is shown decides.** Shown running totals, the 14B model is partly baited (0.150 at 100 rounds). Shown the full log, it bids its value (correlation 0.99) and the bait seller earns 0.004. GPT-4.1 mini also escapes with the full log (0.068, against 0.358 with totals at 100 rounds), though it keeps learning.
+- **No prompt-level fix protects every model.** Showing each round's rules protects Claude Haiku from both sellers (bait 0.069), Qwen 7B only from the bait, and GPT-4.1 mini from neither (0.375). Adding each bid's recent gains next to the totals helps GPT-4.1 mini only slightly (0.363 with a 3-round window).
 - **No bait we tried drains the 14B model.** A shorter free phase (10%, 20%) earns 0.091 and 0.145; a lower price after the bait (0.8, 0.6) earns 0.175 and 0.152.
 - **Robustness.** The half-habit survives temperature 0 (0.193). A prompt that warns about bait does not protect the model (0.222, not significantly different from 0.201).
 
-Full tables with standard errors and tests: [results/summary.md](results/summary.md). Figures: [figures/](figures/). Report: [report/main.tex](report/main.tex).
+Full tables with standard errors and tests: [results/summary.md](results/summary.md) and, for the rules-shown, Claude and OpenRouter runs, the `note.md` in each of their results folders. Figures: [figures/](figures/). Report: [report/main.tex](report/main.tex).
 
 ## Setup
 
@@ -132,8 +138,7 @@ python3 scripts/analyze.py
 Writes:
 
 - `results/summary.md`, including 95% intervals and tests against bait
-- `figures/*.pdf` and `figures/*.png` for the report, and larger-text copies in `figures/slides/`
-- `report/table_*.tex`
+- `figures/*.pdf` and `figures/*.png`, and larger-text copies in `figures/slides/`
 
 Experiments that have not run yet are skipped.
 
@@ -197,7 +202,7 @@ Results go to `results/llm_<model>_<history>_T<rounds>_s<seeds>[_<tag>].json`. E
 | `results/` | Saved runs (`*.json`), `summary.md`, queue logs in `logs/` (not tracked) |
 | `results/rules_shown/`, `results/claude/`, `results/more_llms/` | LLM runs that `analyze.py` does not read: rules shown, Claude models, and the OpenRouter models; each has a `note.md` |
 | `figures/` | Report figures; `figures/slides/` has larger-text copies |
-| `report/` | LaTeX report (`main.tex`, `refs.bib`, generated `table_*.tex`) |
+| `report/` | The final report: `main.tex`, `refs.bib`, and the figures it uses in `report/figures/` |
 | `docs/PLAN.md` | Step-by-step plan, status, and handoff notes |
 
 ## Troubleshooting
